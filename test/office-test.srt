@@ -1,0 +1,287 @@
+1
+00:00:08,000 --> 00:00:10,955
+Morning! You're early today.
+
+2
+00:00:13,255 --> 00:00:17,544
+I couldn't sleep, so I came in to finish the report.
+
+3
+00:00:19,844 --> 00:00:22,744
+Did you get any coffee yet?
+
+4
+00:00:25,044 --> 00:00:28,222
+No, the machine is broken again.
+
+5
+00:00:30,522 --> 00:00:33,811
+Typical. I'll call the repair guy.
+
+6
+00:00:36,111 --> 00:00:37,788
+Okay.
+
+7
+00:00:40,088 --> 00:00:42,933
+Hey, have you seen Daniel?
+
+8
+00:00:45,233 --> 00:00:48,244
+He said he'd be running late.
+
+9
+00:00:50,544 --> 00:00:54,111
+Again? That's the third time this week.
+
+10
+00:00:56,411 --> 00:00:59,977
+Cut him some slack, his car broke down.
+
+11
+00:01:02,277 --> 00:01:06,066
+Fine. But the client meeting starts at ten.
+
+12
+00:01:08,366 --> 00:01:11,600
+Don't worry, I've got it covered.
+
+13
+00:01:13,900 --> 00:01:15,577
+Yeah.
+
+14
+00:01:17,877 --> 00:01:21,111
+Who's this new guy by the window?
+
+15
+00:01:23,411 --> 00:01:26,644
+That's Sam. He started on Monday.
+
+16
+00:01:28,944 --> 00:01:31,566
+He looks kind of lost.
+
+17
+00:01:33,866 --> 00:01:37,488
+Everyone looks lost on their first week.
+
+18
+00:01:39,788 --> 00:01:42,744
+Fair enough. I'll go say hi.
+
+19
+00:01:45,044 --> 00:01:48,055
+Hi, I'm Lena. Welcome aboard.
+
+20
+00:01:50,355 --> 00:01:54,588
+Thanks. I'm still figuring out where everything is.
+
+21
+00:01:56,888 --> 00:02:01,511
+The kitchen is down the hall, and the printer never works.
+
+22
+00:02:03,811 --> 00:02:05,933
+Good to know.
+
+23
+00:02:08,233 --> 00:02:12,022
+If you need anything, just give me a shout.
+
+24
+00:02:14,322 --> 00:02:16,611
+I appreciate it.
+
+25
+00:02:18,911 --> 00:02:21,699
+So, what brings you here?
+
+26
+00:02:24,000 --> 00:02:27,677
+I wanted a fresh start after my last job.
+
+27
+00:02:29,977 --> 00:02:32,488
+What happened there?
+
+28
+00:02:34,788 --> 00:02:38,744
+Long story. Let's just say it didn't work out.
+
+29
+00:02:41,044 --> 00:02:44,277
+I hear you. We've all been there.
+
+30
+00:02:46,577 --> 00:02:48,533
+Thank you.
+
+31
+00:20:15,000 --> 00:20:18,122
+Okay, everybody, gather around!
+
+32
+00:20:20,422 --> 00:20:24,988
+The client just called. They want to move the meeting up.
+
+33
+00:20:27,288 --> 00:20:29,299
+Up to when?
+
+34
+00:20:31,599 --> 00:20:34,333
+Twenty minutes from now.
+
+35
+00:20:36,633 --> 00:20:39,588
+You've got to be kidding me.
+
+36
+00:20:41,888 --> 00:20:44,066
+I wish I were.
+
+37
+00:20:46,366 --> 00:20:50,433
+Daniel is still not here, and he has the slides.
+
+38
+00:20:52,733 --> 00:20:55,355
+Can't we just wing it?
+
+39
+00:20:57,655 --> 00:21:01,944
+We can't wing a presentation for our biggest client.
+
+40
+00:21:04,244 --> 00:21:07,477
+Then somebody call him right now.
+
+41
+00:21:09,777 --> 00:21:12,288
+He's not picking up.
+
+42
+00:21:14,588 --> 00:21:16,988
+Great. Just great.
+
+43
+00:21:19,288 --> 00:21:22,799
+Wait, I made a backup copy last night.
+
+44
+00:21:25,099 --> 00:21:28,166
+Seriously? You're a lifesaver.
+
+45
+00:21:30,466 --> 00:21:34,477
+Don't thank me yet. It's not the final version.
+
+46
+00:21:36,777 --> 00:21:39,122
+It'll have to do.
+
+47
+00:21:41,422 --> 00:21:44,877
+Sam, can you help me set up the room?
+
+48
+00:21:47,177 --> 00:21:50,522
+Sure. Where do you want the chairs?
+
+49
+00:21:52,822 --> 00:21:56,555
+In a circle. The client hates long tables.
+
+50
+00:21:58,855 --> 00:22:00,644
+Got it.
+
+51
+00:22:02,944 --> 00:22:06,233
+They're here. Everyone, look busy.
+
+52
+00:22:08,533 --> 00:22:13,266
+Good morning, and thank you for coming on such short notice.
+
+53
+00:22:15,566 --> 00:22:18,744
+Let's get straight to the point.
+
+54
+00:22:21,044 --> 00:22:24,555
+We're not happy with the last quarter.
+
+55
+00:22:26,855 --> 00:22:31,588
+I understand, and that's exactly what we want to talk about.
+
+56
+00:22:33,888 --> 00:22:36,066
+I'm listening.
+
+57
+00:40:10,000 --> 00:40:13,400
+Sorry I'm late! Did I miss anything?
+
+58
+00:40:15,699 --> 00:40:19,544
+Only the most important meeting of the year.
+
+59
+00:40:21,844 --> 00:40:25,244
+Well, better late than never, right?
+
+60
+00:40:27,544 --> 00:40:29,888
+Sit down, Daniel.
+
+61
+00:40:32,188 --> 00:40:34,588
+So, where were we?
+
+62
+00:40:36,888 --> 00:40:40,399
+You were about to convince us to stay.
+
+63
+00:40:42,699 --> 00:40:45,988
+Then let me show you some numbers.
+
+64
+00:40:48,288 --> 00:40:51,855
+These look much better than I expected.
+
+65
+00:40:54,155 --> 00:40:57,222
+We worked really hard on this.
+
+66
+00:40:59,522 --> 00:41:02,977
+I can see that. Let's talk next week.
+
+67
+00:41:05,277 --> 00:41:08,122
+That went well, didn't it?
+
+68
+00:41:10,422 --> 00:41:13,544
+Better than well. We nailed it.
+
+69
+00:41:15,844 --> 00:41:18,633
+Drinks are on me tonight.
+
+70
+00:41:20,933 --> 00:41:23,388
+Now you're talking.
+
+71
+00:41:25,688 --> 00:41:28,033
+See you at eight?
+
+72
+00:41:30,333 --> 00:41:32,788
+I wouldn't miss it.

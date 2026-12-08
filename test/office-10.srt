@@ -1,0 +1,39 @@
+1
+00:00:08,000 --> 00:00:10,955
+Morning! You're early today.
+
+2
+00:00:13,255 --> 00:00:17,544
+I couldn't sleep, so I came in to finish the report.
+
+3
+00:00:19,844 --> 00:00:22,744
+Did you get any coffee yet?
+
+4
+00:00:25,044 --> 00:00:28,222
+No, the machine is broken again.
+
+5
+00:00:30,522 --> 00:00:33,811
+Typical. I'll call the repair guy.
+
+6
+00:00:36,111 --> 00:00:37,788
+Okay.
+
+7
+00:00:40,088 --> 00:00:42,933
+Hey, have you seen Daniel?
+
+8
+00:00:45,233 --> 00:00:48,244
+He said he'd be running late.
+
+9
+00:00:50,544 --> 00:00:54,111
+Again? That's the third time this week.
+
+10
+00:00:56,411 --> 00:00:59,977
+Cut him some slack, his car broke down.

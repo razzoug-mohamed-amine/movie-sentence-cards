@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie Sentence Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cheerful learning game; every action is rewarded, every screen says how far you've come.
+   IDEA: a movie night game: popcorn, tickets and flashcards; the film is a winding path of levels.
+   PICTURE: start page shows a popcorn bucket with a stack of flashcards; the map is a zigzag trail of round level buttons.
+   COLOUR and TYPE: popcorn red leads, butter yellow for rewards, mint for success, on white (day) or charcoal (night); Fredoka for titles and buttons, Nunito for text.
+   LAYOUT: sticky top bar with streak, XP and goal; one column up to 880px; chunky 3D buttons. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf3,#15131a);--ink:light-dark(#22202a,#f6f2ee);--mute:light-dark(#6f6a78,#aaa4b4);
+--card:light-dark(#ffffff,#211e28);--line:light-dark(#efe6dc,#34303e);--soft:light-dark(#fff1e3,#2a2532);
+--red:#ef3e4a;--red2:#c22834;--sun:#ffc93c;--sun2:#e0a400;--mint:#22c493;--mint2:#14946d;--sky:#3aa3ff;--sky2:#1f7fd1;--gray:light-dark(#e5dfd8,#3a3644);--gray2:light-dark(#cfc6bc,#2a2732)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.btn,.brand,.pill b{font-family:Fredoka,Nunito,sans-serif}
+h1,h2,h3{font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,52px)}h2{font-size:clamp(26px,3.6vw,34px)}h3{font-size:20px}
+.wrap{max-width:880px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(22px,4vw,44px) 0 60px}
+button,select,input{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+/* chunky game buttons */
+.btn{--c:var(--red);--d:var(--red2);min-height:48px;padding:10px 22px;border-radius:16px;border:0;background:var(--c);color:#fff;font-weight:600;font-size:18px;cursor:pointer;box-shadow:0 5px 0 var(--d);transition:transform .08s,box-shadow .08s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--d)}
+.btn.mint{--c:var(--mint);--d:var(--mint2)}.btn.sun{--c:var(--sun);--d:var(--sun2);color:#3b2a00}.btn.sky{--c:var(--sky);--d:var(--sky2)}
+.btn.ghost{--c:var(--card);--d:var(--gray2);color:var(--ink);border:2px solid var(--gray)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.link{background:none;border:0;color:var(--mute);font-weight:800;cursor:pointer;padding:6px 0;min-height:44px}
+.link:hover{color:var(--ink)}
+.note{font-size:15px;color:var(--mute)}
+.err{background:light-dark(#fff0f0,#3a1a1f);color:light-dark(#a3142a,#ffb3bd);border-radius:14px;padding:12px 14px;margin-top:14px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+/* top bar */
+.appbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:2px solid var(--line)}
+.appbar .wrap{display:flex;align-items:center;gap:10px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;margin-inline-end:auto;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+.brand svg{width:34px;height:34px}
+.pill{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:30px;background:var(--card);border:2px solid var(--line);font-size:14px;white-space:nowrap}
+.pill b{font-size:18px}
+.pill svg{width:22px;height:22px;flex:none}
+.ring{--p:0;width:24px;height:24px;border-radius:50%;background:conic-gradient(var(--mint) calc(var(--p)*1%),var(--gray) 0);display:grid;place-items:center}
+.ring::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--card)}
+/* start page */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:center}
+.hero p{margin:14px 0 0;color:var(--mute);font-size:18px;max-width:46ch}
+.hero h1 em{font-style:normal;color:var(--red)}
+.art svg{width:100%;height:auto;display:block}
+.drop{display:grid;place-items:center;text-align:center;gap:4px;min-height:170px;border:3px dashed var(--red);border-radius:22px;padding:22px;cursor:pointer;background:light-dark(#fff,#1d1a23);margin-top:24px;transition:transform .15s,background .15s}
+.drop:hover,.drop.over{transform:scale(1.01);background:var(--soft)}
+.drop b{font:600 22px Fredoka,sans-serif}.drop .up{width:54px;height:54px;border-radius:50%;background:var(--red);display:grid;place-items:center;box-shadow:0 4px 0 var(--red2);margin-bottom:6px}
+.drop.has{border-style:solid;border-color:var(--mint)}.drop.has .up{background:var(--mint);box-shadow:0 4px 0 var(--mint2)}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:800;color:var(--mute)}
+input,select{min-height:48px;border-radius:14px;border:2px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+.steps div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px}
+.steps i{font:700 15px Fredoka,sans-serif;font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sun);color:#3b2a00;margin-bottom:6px}
+.steps b{display:block}
+/* movie list */
+.list{display:grid;gap:16px;margin-top:18px}
+.ticket{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px 18px;position:relative}
+.ticket::before,.ticket::after{content:"";position:absolute;left:84px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+.ticket::before{top:-11px}.ticket::after{bottom:-11px}
+.big-ring{--p:0;width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--mint) calc(var(--p)*1%),var(--gray) 0);display:grid;place-items:center;font:700 15px Fredoka,sans-serif}
+.big-ring span{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.ticket .acts{display:flex;gap:8px;align-items:center}
+.ticket .ask{grid-column:1/-1;margin-top:0}
+.opts{position:relative}
+.btn.more{min-width:48px;padding:6px 10px;font-size:22px;line-height:1}
+.menu{position:absolute;right:0;top:calc(100% + 10px);z-index:6;min-width:180px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 14px 30px -18px #0009}
+.menu button{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--red);font-weight:800;text-align:left;cursor:pointer}
+.menu button:hover{background:var(--soft)}
+.trs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding:12px 16px;border-radius:16px;background:var(--soft);border:2px solid var(--line);font-weight:700}
+.trs.ok{background:light-dark(#e6f8f1,#16302a);border-color:var(--mint)}
+.trs .btn{min-height:40px;font-size:15px;padding:6px 14px}
+.chlist{display:grid;gap:18px;margin-top:24px}
+.banner .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:26px;border:3px dashed var(--line);border-radius:22px;color:var(--mute);text-align:center}
+/* map */
+.mhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.goal{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mute);margin-top:12px}
+.goal select{min-height:40px;padding:4px 10px;width:auto}
+.chap{margin-top:30px}
+.banner{background:var(--c,var(--red));color:#fff;border-radius:22px;padding:16px 18px;box-shadow:0 6px 0 var(--d,var(--red2));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.banner .note{color:#ffffffd9}
+.banner .bar{grid-column:1/-1;height:12px;border-radius:9px;background:#00000030;overflow:hidden}
+.banner .bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.banner .btn{--c:#fff;--d:#0003;color:var(--d2,var(--red2));font-size:16px;min-height:42px;padding:6px 14px}
+.c1{--c:var(--red);--d:var(--red2);--d2:var(--red2)}.c2{--c:var(--sky);--d:var(--sky2);--d2:var(--sky2)}.c3{--c:var(--mint);--d:var(--mint2);--d2:var(--mint2)}.c0{--c:#f28b2f;--d:#c96812;--d2:#c96812}
+.ready{display:inline-block;background:var(--sun);color:#3b2a00;border-radius:20px;padding:2px 10px;font-size:13px;font-weight:800;margin-top:6px}
+.path{display:grid;justify-items:center;gap:22px;padding:30px 0 6px}
+.lv{position:relative;display:grid;justify-items:center;gap:4px;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;transform:translateX(calc(var(--o)*min(110px,22vw)))}
+.lv .dot{width:76px;height:70px;border-radius:50%;display:grid;place-items:center;font:700 26px Fredoka,sans-serif;background:var(--gray);color:var(--mute);box-shadow:0 7px 0 var(--gray2);transition:transform .1s}
+.lv:active .dot{transform:translateY(4px)}
+.lv.open .dot{background:var(--c);color:#fff;box-shadow:0 7px 0 var(--d)}
+.lv.done .dot{background:var(--sun);color:#3b2a00;box-shadow:0 7px 0 var(--sun2)}
+.lv.lock{cursor:default}
+.lv .dot svg{width:26px;height:26px}
+.bubble{position:absolute;bottom:calc(100% + 8px);background:var(--card);border:2px solid var(--line);color:var(--c);font:700 15px Fredoka,sans-serif;padding:4px 12px;border-radius:12px;white-space:nowrap}
+.bubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--line)}
+.lv.open .dot{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.stars{font-size:16px;letter-spacing:1px;color:var(--sun2);min-height:20px;line-height:1}
+.stars .off{color:var(--gray)}
+/* play */
+.ptop{display:flex;align-items:center;gap:12px}
+.close{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--mute);font-size:22px;cursor:pointer;border:2px solid var(--line);flex:none}
+.pbar{flex:1;height:18px;border-radius:12px;background:var(--gray);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--mint);border-radius:12px;transition:width .35s;box-shadow:inset 0 -5px 0 #0001,inset 0 4px 0 #fff5}
+.combo{font:700 16px Fredoka,sans-serif;color:var(--sun2);min-width:70px;text-align:end;white-space:nowrap}
+.pinfo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tg{min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px;font-weight:800}
+.tg[aria-pressed=true]{background:var(--sky);color:#fff;border-color:var(--sky)}
+.card{perspective:1400px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inner{display:grid;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:2px solid var(--line);border-bottom-width:7px;border-radius:26px;min-height:290px;padding:54px 24px 30px;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;position:relative}
+.back{transform:rotateY(180deg);border-color:var(--mint)}
+.chip{position:absolute;top:16px;font-size:13px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:20px;padding:2px 10px}
+.chip.l{left:16px}.chip.r{right:16px}
+.sen{font:600 25px/1.4 Fredoka,Nunito,sans-serif;max-width:30ch;overflow-wrap:anywhere}
+.en{font-size:16px;color:var(--mute);font-weight:700;max-width:40ch}
+.tr{font:700 25px/1.5 Nunito,sans-serif;max-width:30ch;color:var(--mint2)}
+@media(prefers-color-scheme:dark){.tr{color:var(--mint)}}
+:root[data-theme=dark] .tr{color:var(--mint)}:root[data-theme=light] .tr{color:var(--mint2)}
+[dir=rtl].tr,[dir=rtl].nt{font-family:"Noto Naskh Arabic",Nunito,serif}
+.nt{font-size:15px;color:var(--mute);max-width:46ch;border-top:2px dashed var(--line);padding-top:10px}
+.hint{font-size:14px;color:var(--mute);font-weight:700}
+.play{width:76px;height:76px;border-radius:50%;border:0;background:var(--sky);color:#fff;cursor:pointer;box-shadow:0 6px 0 var(--sky2);display:grid;place-items:center}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.pair .btn,.full{min-height:58px;font-size:19px;width:100%}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);opacity:0;background:var(--mint);color:#fff;font:700 20px Fredoka,sans-serif;padding:12px 22px;border-radius:18px;box-shadow:0 6px 0 var(--mint2);transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.miss{background:var(--sun);color:#3b2a00;box-shadow:0 6px 0 var(--sun2)}
+.edit{display:grid;gap:8px;margin-top:14px}
+.edit textarea{font:inherit;font-size:16px;min-height:70px;border-radius:14px;border:2px solid var(--line);padding:10px;background:var(--card);color:var(--ink)}
+.win{text-align:center;display:grid;justify-items:center;gap:12px;padding:20px 0 10px}
+.bigstars{display:flex;gap:10px;justify-content:center}
+.bigstars svg{width:74px;height:74px}
+.bigstars .s2{transform:translateY(-14px)}
+.bigstars svg{animation:pop .5s cubic-bezier(.3,1.6,.5,1) backwards}
+.bigstars svg:nth-child(2){animation-delay:.15s}.bigstars svg:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}}
+.reward{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:520px;margin-top:6px}
+.reward div{border:2px solid var(--line);border-radius:16px;padding:10px;background:var(--card)}
+.reward b{display:block;font:700 26px Fredoka,sans-serif}
+.reward span{font-size:13px;color:var(--mute);font-weight:800}
+.conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;z-index:8;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.wait{display:grid;place-items:center;gap:12px;min-height:290px;text-align:center;color:var(--mute);font-weight:800}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--gray);border-top-color:var(--red);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.banner.locked{--c:var(--gray);--d:var(--gray2);color:var(--mute)}.banner.locked .note{color:var(--mute)}.banner.locked .bar{background:#0001}
+.banner .lk{width:16px;height:16px;vertical-align:-2px}
+.study{gap:12px}
+.study mark{background:light-dark(#fff1c2,#4a3a10);color:inherit;border-radius:6px;padding:0 3px;box-shadow:inset 0 -3px 0 var(--sun)}
+.kws{display:grid;gap:6px;width:100%;max-width:460px}
+.kw{display:flex;justify-content:space-between;gap:12px;background:var(--soft);border-radius:12px;padding:6px 12px;font-size:15px;text-align:start}
+.kw b{color:var(--ink)}.kw span{color:var(--mute);font-weight:700}
+.tr.small{font-size:19px}
+.gap{display:inline-block;color:var(--sky);font-weight:800}
+.slot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;width:100%;padding:10px;border-bottom:3px dashed var(--line)}
+.slot.ok{border-color:var(--mint)}.slot.bad{border-color:var(--red)}
+.bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.tile{font:700 18px Nunito,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);cursor:pointer}
+.tile:disabled{opacity:.25;cursor:default}.tile.fixed{opacity:.6;cursor:default}
+.fix{display:grid;gap:10px;justify-items:center;text-align:center;margin-top:16px;padding:14px;border-radius:18px;background:light-dark(#fdeaea,#3a1d22)}
+.fix .sen{font-size:20px}
+#look{transition:filter .3s,opacity .3s}#look.cover{filter:blur(9px);opacity:.35;user-select:none}
+.given{font:600 20px Fredoka,Nunito,sans-serif;color:var(--mute)}
+.wbox{resize:vertical;min-height:58px;font-size:18px;line-height:1.4}.wbox.big{min-height:150px;width:100%;margin-top:16px}
+.wrow{align-items:stretch}
+.diff{font:700 19px/1.9 Nunito,sans-serif;text-align:center}.diff.box{max-width:640px;border:2px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--card)}
+.w{border-radius:7px;padding:1px 4px}.w.ok{color:var(--mint2);background:light-dark(#e6f8f1,#16302a)}
+.w.bad{color:var(--red2);background:light-dark(#fdeaea,#3a1d22)}.w.bad s{opacity:.6;font-weight:600}
+.w.miss{color:var(--mute);border:2px dashed var(--line)}.w.extra{color:var(--mute)}
+.fix.good{background:light-dark(#e6f8f1,#16302a)}
+.lines{display:grid;gap:6px;font:600 19px/1.4 Fredoka,Nunito,sans-serif}.lines.tr{font-weight:700}
+.lt{color:var(--mint2);text-decoration:underline}
+#drillMap,#drillLib{min-height:40px;font-size:15px;padding:4px 14px}#drillMap{margin-inline-start:10px}
+.kbank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.kbank .tile{font-size:16px;padding:6px 12px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}.trio .btn{min-height:64px;font-size:17px;line-height:1.2;padding:8px 10px}
+@media(max-width:560px){.trio{grid-template-columns:minmax(0,1fr)}.trio br{display:none}}
+.lv.wlv.open .dot{background:var(--sky);box-shadow:0 7px 0 var(--sky2)}
+.phrow{padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.phrow b{font:700 18px Fredoka,sans-serif}.pm{font-weight:700;color:var(--mint2);margin:2px 0 4px}
+.pex{font-size:14px;color:var(--mute)}.pex span{font-style:italic}
+.lvl{font-size:12px;font-weight:800;background:var(--soft);color:var(--mute);border-radius:10px;padding:1px 8px;margin-inline-start:6px}.lvl.ok{background:var(--mint);color:#fff}
+.wtime{font:700 38px Fredoka,sans-serif}.wtime span{font-size:18px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
+.wsub{display:flex;gap:8px;align-items:center;font-weight:700}.wsub input{width:20px;height:20px;accent-color:var(--mint)}
+.notes{display:grid;gap:8px;margin-top:14px}.nbox{min-height:100px;font-size:16px;line-height:1.5;resize:vertical;width:100%}
+.ndet{margin-top:14px;border:2px solid var(--line);border-radius:16px;padding:8px 14px;background:var(--card)}.ndet summary{cursor:pointer;font:700 16px Fredoka,sans-serif;min-height:32px;display:flex;align-items:center}.ndet .notes{margin-top:4px}.ndet .notes .ptitle{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+.stats div{border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}
+.stats b{display:block;font:700 30px Fredoka,sans-serif}.stats small{font-size:16px;color:var(--mute)}.stats span{font-size:13px;font-weight:800;color:var(--mute)}
+.sec{margin:26px 0 8px;display:flex;gap:10px;align-items:baseline}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;height:170px;align-items:end;padding:10px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
+.wd{display:grid;grid-template-rows:auto 1fr auto;height:100%;justify-items:center;gap:4px}.wd i{align-self:end;width:70%;max-width:36px;min-height:3px;background:var(--mint);border-radius:8px 8px 4px 4px}
+.wv{font-size:13px;font-weight:800;min-height:18px}.wl{font-size:12px;color:var(--mute);font-weight:800}
+.pmv{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:12px;align-items:center;padding:10px 0;border-bottom:2px solid var(--line)}
+.pmv span.note{display:block}.pmv .bar{height:12px;border-radius:8px;background:var(--gray);overflow:hidden}.pmv .bar i{display:block;height:100%;background:var(--mint)}.pmv .pc{font:700 16px Fredoka,sans-serif}
+#phMap,#phLib,#toProg{min-height:40px;font-size:15px;padding:4px 14px}#phMap{margin-inline-start:10px}
+.drop2{display:grid;gap:2px;text-align:center;margin-top:10px;padding:12px;border:2px dashed var(--line);border-radius:16px;cursor:pointer;background:light-dark(#fff,#1d1a23)}.drop2 b{font:600 16px Fredoka,sans-serif;color:var(--sky2)}.drop2.has{border-style:solid;border-color:var(--mint)}.drop2.has b{color:var(--mint2)}
+.aibtn{margin-top:8px;width:100%}#trStatus textarea{width:100%;font:15px/1.4 Nunito,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#1d1a23);color:inherit}
+.trn{grid-column:1/-1;font-weight:800;margin-top:6px}.src{font-size:12px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:10px;padding:1px 8px}
+.lv:has(.bubble){margin-top:26px}
+.pron{display:grid;gap:8px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
+.ptitle{font:700 16px Fredoka,sans-serif;display:flex;justify-content:space-between}.ptitle span{color:var(--mint2)}
+.prow{display:flex;gap:12px;align-items:center;padding:4px 0}
+.prow .btn.sm{min-height:38px;font-size:15px;padding:4px 12px;min-width:110px}.prow b{min-width:70px}
+.prow label{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+.prow input{width:22px;height:22px;accent-color:var(--mint)}
+.prow.on label{color:var(--mint2);text-decoration:line-through}
+.sen.sm{font-size:18px;color:var(--mute)}
+.wrow{display:flex;gap:10px;margin-top:18px}.wrow .search{flex:1}
+.fix .you{color:var(--red2);font-weight:700}.fix.near{background:light-dark(#fff4d6,#3a3015)}
+.pron{display:grid}.lv.big{margin-top:16px}.lv.big .dot{width:96px;height:88px}.lv.big .dot svg{width:40px;height:40px}
+.lv.open .dot svg{color:#fff}
+.win-note{text-align:center;font-weight:800;margin:18px 0 0}
+.sortcard{position:relative;background:var(--card);border:2px solid var(--line);border-bottom-width:7px;border-radius:26px;min-height:260px;padding:54px 24px 30px;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;animation:pop2 .25s ease-out}
+@keyframes pop2{from{transform:scale(.96);opacity:.4}}
+.sortcard .play{margin:0 auto}
+.choices{display:grid;gap:10px;margin-top:18px}
+.opt{display:flex;gap:12px;align-items:center;text-align:start;width:100%;min-height:56px;padding:10px 14px;border-radius:16px;border:2px solid var(--line);border-bottom-width:5px;background:var(--card);color:var(--ink);font:700 17px/1.35 Nunito,sans-serif;cursor:pointer}
+.opt b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--soft);font:700 15px Fredoka,sans-serif}
+.opt:hover:not(:disabled){border-color:var(--sky)}
+.opt.right{border-color:var(--mint);background:light-dark(#e6f8f1,#16302a)}.opt.right b{background:var(--mint);color:#fff}
+.opt.wrong{border-color:var(--red);background:light-dark(#fdeaea,#3a1d22)}.opt.wrong b{background:var(--red);color:#fff}
+.opt:disabled{cursor:default}
+.brow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.brow span{font-weight:700;overflow-wrap:anywhere}.brow .btn{min-height:38px;font-size:15px;padding:4px 12px;flex:none}
+.blist{display:grid;gap:8px;margin-top:12px}
+.search{width:100%;font:inherit;font-size:16px;min-height:46px;border-radius:14px;border:2px solid var(--line);padding:8px 14px;background:var(--card);color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.art{max-width:300px;margin:0 auto;order:-1}}
+@media(max-width:600px){.menu{right:auto;left:0}.banner{grid-template-columns:minmax(0,1fr)}.banner .acts{justify-content:flex-start}.form,.steps{grid-template-columns:minmax(0,1fr)}.ticket{grid-template-columns:auto minmax(0,1fr)}.ticket .btn{grid-column:1/-1}.ticket::before,.ticket::after{display:none}.pill span{display:none}.sen,.tr{font-size:21px}.reward b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff7a1a"/><path d="M12 12c.5 2 3 3 3 5.5a3 3 0 0 1-6 0c0-1.5 1-2.5 1.5-3 .2 1 .8 1.5 1.5 1.5 0-2-.5-3 0-4z" fill="#ffc93c"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#ffc93c" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 14h4v3h-4zM7 20h10v2H7z" fill="currentColor"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="currentColor"/><path d="M4 20h16" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="appbar"><div class="wrap">
+  <button class="brand" id="home" aria-label="Movie Sentence Cards, home"><svg viewBox="0 0 40 40"><rect x="4" y="14" width="32" height="22" rx="5" fill="#ef3e4a"/><path d="M4 9l30-6 2 8-30 6z" fill="#22202a"/><path d="M10 7.8l4 7M18 6.2l4 7M26 4.6l4 7" stroke="#fff" stroke-width="2.4"/><circle cx="20" cy="25" r="5" fill="#ffc93c"/></svg>Movie Cards</button>
+  <span class="pill" title="Day streak"><svg><use href="#i-fire"/></svg><b id="sStreak">0</b><span>day streak</span></span>
+  <span class="pill" title="XP"><svg><use href="#i-bolt"/></svg><b id="sXp">0</b><span>XP</span></span>
+  <span class="pill" title="Today's goal"><i class="ring" id="sRing"></i><b id="sGoal">0/10</b><span>today</span></span>
+  <button class="btn sky" id="toMovies" style="min-height:42px;font-size:16px;padding:6px 16px">My movies</button>
+</div></header>
+
+<section id="vLib" class="band"><div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Learn English from the <em>movies</em> you love</h1>
+      <p>Drop in a film's subtitle file. Every line of dialogue becomes a flashcard, grouped into short levels. Finish a chapter and watch it with the subtitles off.</p>
+      <label class="drop" id="drop" tabindex="0">
+        <span class="up"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b id="dropT">Drop your subtitle file here</b>
+        <span class="note" id="fname">or tap to choose an .srt or .vtt file</span>
+        <input type="file" id="file" accept=".srt,.vtt,.txt" hidden>
+      </label>
+      <label class="drop2" id="drop2" tabindex="0"><b id="drop2T">+ Also add the subtitle file in your language</b><span class="note">Optional. Free, instant translations: the app matches each line by time. No file? Give the AI prompt below to any AI with your English .srt and add its answer here.</span>
+        <input type="file" id="file2" accept=".srt,.vtt,.txt" hidden></label>
+      <button type="button" class="btn ghost aibtn" id="aiPrompt0">Copy the AI prompt</button>
+    </div>
+    <div class="art" aria-hidden="true"><svg viewBox="0 0 320 300">
+      <ellipse cx="160" cy="282" rx="120" ry="12" fill="#0000001a"/>
+      <g transform="rotate(-10 200 120)"><rect x="120" y="40" width="170" height="110" rx="18" fill="#3aa3ff"/><rect x="120" y="138" width="170" height="12" rx="6" fill="#1f7fd1"/></g>
+      <g transform="rotate(6 200 120)"><rect x="118" y="52" width="176" height="112" rx="18" fill="#22c493"/><rect x="118" y="152" width="176" height="12" rx="6" fill="#14946d"/></g>
+      <rect x="110" y="66" width="186" height="118" rx="20" fill="#fff" stroke="#efe6dc" stroke-width="3"/>
+      <rect x="110" y="172" width="186" height="12" rx="6" fill="#e9dfd4"/>
+      <text x="203" y="112" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" fill="#22202a">Is this seat</text>
+      <text x="203" y="134" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="600" font-size="17" fill="#22202a">taken?</text>
+      <text x="203" y="160" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="11" fill="#6f6a78">Tap to flip</text>
+      <g transform="translate(18 120)">
+        <path d="M10 40h110l-14 140H24z" fill="#fff"/>
+        <path d="M10 40h22l6 140H24zM54 40h22l-2 140H58zM98 40h22l-14 140H94z" fill="#ef3e4a"/>
+        <path d="M10 40h110l-1 10H11z" fill="#c22834"/>
+        <g fill="#fff6dc" stroke="#f3dca0" stroke-width="2"><circle cx="24" cy="32" r="14"/><circle cx="48" cy="22" r="16"/><circle cx="76" cy="26" r="15"/><circle cx="102" cy="32" r="14"/><circle cx="62" cy="8" r="13"/><circle cx="36" cy="6" r="11"/><circle cx="90" cy="8" r="11"/></g>
+      </g>
+      <g color="#ffc93c"><svg x="250" y="0" width="44" height="44"><use href="#i-star"/></svg><svg x="276" y="196" width="28" height="28"><use href="#i-star"/></svg><svg x="96" y="24" width="24" height="24"><use href="#i-star"/></svg></g>
+    </svg></div>
+  </div>
+  <div class="form">
+    <label class="f">Movie title<input id="title" placeholder="e.g. My favourite film"></label>
+    <label class="f">Chapter length<select id="len"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option></select></label>
+    <label class="f">Translate into<select id="lang"></select></label>
+  </div>
+  <div class="row">
+    <button class="btn mint" id="make" disabled>Make my levels</button>
+    <button class="btn ghost" id="demo">Try a sample scene</button>
+  </div>
+  <div class="err" id="libErr" hidden></div>
+  <div class="steps">
+    <div><i>1</i><b>Drop the subtitles</b><span class="note">The film is cut into chapters, and each chapter into levels.</span></div>
+    <div><i>2</i><b>Sort, learn, pass the exam</b><span class="note">Skip what you already know, learn the rest in levels, then prove it in the chapter exam.</span></div>
+    <div><i>3</i><b>Watch it for real</b><span class="note">Finished a chapter? Watch that part with no subtitles.</span></div>
+  </div>
+</div></section>
+
+<section id="vMovies" class="band" hidden><div class="wrap">
+  <div class="mhead"><h2>My movies</h2><div class="row" style="margin:0"><button class="btn ghost" id="toProg">📈 My progress</button><button class="btn ghost" id="phLib" hidden></button><button class="btn sun" id="drillLib" hidden></button><button class="btn sky" id="toBank">My known sentences</button><button class="btn ghost" id="delAll" hidden>Delete all</button><button class="btn mint" id="toUpload">+ Add a movie</button></div></div>
+  <div class="err" id="delAllAsk" hidden>Delete all your movies and their progress? Your XP and streak stay. <div class="row" style="margin-top:8px"><button class="btn" id="delAllYes">Delete all</button><button class="btn ghost" id="delAllNo">Keep them</button></div></div>
+  <p class="note" id="storeNote"></p>
+  <p class="note" id="libMsg" hidden></p>
+  <div class="list" id="movies"></div>
+</div></section>
+
+<section id="vMap" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><button class="link" data-go="lib">← My movies</button><h2 id="mTitle"></h2><p class="note" id="mMeta" style="margin:4px 0 0"></p></div>
+</div>
+  <div class="trs" id="trStatus" hidden></div><input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
+  <div class="goal">Sentences per level and daily goal <select id="target" aria-label="Sentences per level"></select><button class="btn ghost" id="phMap" hidden></button><button class="btn sun" id="drillMap" hidden></button></div>
+  <div id="chapters"></div>
+  <div class="err" id="mErr" hidden></div>
+</div></section>
+
+<section id="vPlay" class="band" hidden><div class="wrap">
+  <div class="ptop"><button class="close" id="leave" aria-label="Back to the map">✕</button><div class="pbar"><i id="pbar"></i></div><span class="combo" id="combo"></span></div>
+  <div class="pinfo"><h3 id="pTitle"></h3>
+    <div class="row" style="margin:0"><button class="tg" id="tEar" aria-pressed="false">Listening first</button><button class="tg" id="tAuto" aria-pressed="false">Read aloud</button></div></div>
+  <div id="stage"></div>
+  <div id="ctrl"></div>
+  <div class="edit" id="editBox" hidden>
+    <textarea id="editTr" aria-label="Your translation"></textarea>
+    <div class="row" style="margin:0"><button class="btn mint" id="editSave">Save</button><button class="btn ghost" id="editCancel">Cancel</button></div>
+  </div>
+  <div class="err" id="pErr" hidden></div>
+  <p class="note" id="pKeys" style="margin-top:22px"></p>
+</div></section>
+<section id="vBank" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><button class="link" id="bankBack">← My movies</button><h2>My known sentences</h2><p class="note" id="bankN" style="margin:4px 0 0"></p></div></div>
+  <input class="search" id="bankQ" type="search" placeholder="Search your sentences" aria-label="Search your known sentences">
+  <div class="blist" id="bankList"></div>
+</div></section>
+<section id="vPhr" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><button class="link" id="phBack">← Back</button><h2>My phrases</h2><p class="note" id="phN" style="margin:4px 0 0"></p></div><button class="btn mint" id="phGo" hidden></button></div>
+  <input class="search" id="phQ" type="search" placeholder="Search phrases or meanings" aria-label="Search your phrases">
+  <div class="blist" id="phList"></div>
+</div></section>
+<section id="vProg" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><button class="link" id="progBack">← My movies</button><h2>My progress</h2></div></div>
+  <div id="progBody"></div>
+</div></section>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LANGS={ar:['Arabic',1,'ar'],darija:['Moroccan Darija',1,'ar'],fr:['French',0,'fr'],es:['Spanish',0,'es'],de:['German',0,'de'],tr:['Turkish',0,'tr'],it:['Italian',0,'it'],pt:['Portuguese',0,'pt']};
+const DAY=864e5,IV=[0,1,3,7,16,35];
+const mmss=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const today=(d=new Date())=>d.toLocaleDateString('en-CA');
+const yesterday=()=>today(new Date(Date.now()-DAY));
+const starTxt=n=>'★'.repeat(n)+`<span class="off">${'★'.repeat(3-n)}</span>`;
+$('#lang').innerHTML=Object.entries(LANGS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
+
+/* ---------- storage: your private space in claude.ai, or this browser ---------- */
+const Store={col:null,q:{},
+  local(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('msc:'+k)||'null');if(v===null)localStorage.removeItem('msc:'+k);else localStorage.setItem('msc:'+k,JSON.stringify(v))}catch(e){return null}},
+  async init(){try{const [db,u]=await Promise.all([use('db'),use('user')]);const id=u&&await u.id();this.db=db;if(db&&id)this.col=db.collection('data/users/'+id)}catch(e){}},
+  async get(k){if(this.col){const s=await this.col.doc(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}return this.local(k)},
+  set(k,v){const body=JSON.parse(JSON.stringify(v));const p=(this.q[k]||Promise.resolve()).then(async()=>{
+      if(this.col)return this.col.doc(k).set(body);
+      this.local(k,body);if(k.startsWith('m-')){const ix=this.local('index')||[];if(!ix.includes(k)){ix.push(k);this.local('index',ix)}}
+    }).catch(e=>showErr(e?.code==='quota_exceeded'?'Storage is full. Delete a movie to make room.':'Could not save your progress just now.'));
+    return this.q[k]=p},
+  async del(k){if(this.col)return this.col.doc(k).delete();this.local(k,null);this.local('index',(this.local('index')||[]).filter(x=>x!==k))},
+  async movies(){if(this.col){const q=await this.col.where('kind','==','movie').get();return q.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}return(this.local('index')||[]).map(k=>this.local(k)).filter(Boolean)}
+};
+function showErr(m){const id=!$('#vPlay').hidden?'#pErr':!$('#vMap').hidden?'#mErr':'#libErr';const el=$(id);el.textContent=m;el.hidden=!m}
+
+/* ---------- player profile: XP, streak, daily goal ---------- */
+let prof={xp:0,streak:0,goalDay:'',day:'',count:0,target:10};
+const saveProf=()=>Store.set('profile',prof);
+function dayCount(){if(prof.day!==today()){prof.day=today();prof.count=0}return prof.count}
+function streak(){return prof.goalDay===today()||prof.goalDay===yesterday()?prof.streak:0}
+function addLearned(xp){dayCount();prof.count++;prof.xp+=xp;logAdd('l');
+  if(prof.count>=prof.target&&prof.goalDay!==today()){prof.streak=prof.goalDay===yesterday()?prof.streak+1:1;prof.goalDay=today();prof.best=Math.max(prof.best||0,prof.streak);return true}return false}
+
+/* ---------- subtitle parsing ---------- */
+function ts(s){const m=String(s).trim().match(/(?:(\d+):)?(\d+):(\d+)[,.](\d+)/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(+m[4])/1000:null}
+function parseSubs(txt){
+  const cues=[];
+  for(const b of txt.replace(/^﻿/,'').replace(/\r/g,'').split(/\n\s*\n/)){
+    const ls=b.split('\n');const i=ls.findIndex(l=>l.includes('-->'));if(i<0)continue;
+    const [a,z]=ls[i].split('-->');const s=ts(a),e=ts(z);if(s==null)continue;
+    const text=ls.slice(i+1).join('\n').replace(/<[^>]+>/g,'').replace(/\{[^}]*\}/g,'');
+    cues.push({s,e:e??s+2,text});
+  }
+  return cues.sort((x,y)=>x.s-y.s);
+}
+const clean=t=>t.replace(/\[[^\]]*\]|\([^)]*\)|♪[^♪]*♪?|[♪#*]/g,' ').replace(/^\s*[A-Z][A-Z0-9 .'-]{1,20}:\s+/,'').replace(/\s+/g,' ').trim();
+const ENDS=/[.!?]["'”’)]*$/,ELL=/(\.\.\.|…)["'”’]*$/,ABBR=/^(mr|mrs|ms|dr|st|jr|sr|vs|mt|prof|lt|sgt|capt)\.$/i;
+function sentences(cues){
+  const out=[];let buf='',bs=0,last=-99;
+  const flush=()=>{const t=buf.replace(/\s+/g,' ').trim();buf='';if(!t)return;
+    const parts=t.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g)||[t];let carry='';
+    for(let p of parts){p=(carry?carry+' ':'')+p.trim();carry='';if(!/[a-z]/i.test(p))continue;
+      const w=p.split(' ');
+      if(ABBR.test(w[w.length-1])||w.length<=3||ELL.test(p)){carry=p;continue}
+      out.push({t:bs,en:p})}
+    if(carry){const prev=out[out.length-1];if(prev&&prev.t===bs&&carry.split(' ').length<=3&&!ELL.test(prev.en))prev.en+=' '+carry;else out.push({t:bs,en:carry})}};
+  for(const c of cues){
+    const segs=[];let cur=[];
+    for(const l0 of c.text.split('\n')){const l=l0.trim();if(!l)continue;if(/^[-–—]/.test(l)&&cur.length){segs.push(cur.join(' '));cur=[]}cur.push(l)}
+    if(cur.length)segs.push(cur.join(' '));
+    segs.forEach((g,j)=>{
+      const dash=/^[-–—]/.test(g);const t=clean(g.replace(/^[-–—]\s*/,''));if(!t)return;
+      const b=buf.trim();
+      if(b&&(dash||j>0||c.s-last>2.5||b.length>180||(ENDS.test(b)&&!ELL.test(b))))flush();
+      if(!buf.trim())bs=c.s;
+      buf+=' '+t.replace(/^(\.\.\.|…)\s*/,'');
+    });
+    last=c.e;
+  }
+  flush();return out;
+}
+function buildMovie(txt,title,len,lang){
+  const lines=sentences(parseSubs(txt));
+  if(lines.length<2)throw new Error('No dialogue was found in that file. Is it an .srt or .vtt subtitle file?');
+  const id=Date.now().toString(36),L=len*60,parts={};
+  lines.forEach((l,i)=>{const n=Math.floor(l.t/L);(parts[n]||(parts[n]=[])).push({id:i,t:l.t,en:l.en,tr:'',note:'',box:0,due:0,seen:0})});
+  const meta={kind:'movie',id,title:title||'Untitled movie',created:Date.now(),len,lang,total:lines.length,known:0,
+    parts:Object.keys(parts).map(Number).sort((a,b)=>a-b).map(n=>({n,from:n*L,to:(n+1)*L,count:parts[n].length}))};
+  return {meta,parts};
+}
+
+
+
+/* ---------- top bar: always shows how far you've come ---------- */
+function renderBar(){const dc=dayCount(),pc=Math.min(100,Math.round(100*dc/prof.target));
+  $('#sStreak').textContent=streak();$('#sXp').textContent=prof.xp;$('#sGoal').textContent=`${dc}/${prof.target}`;$('#sRing').style.setProperty('--p',pc)}
+const star=(on,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" style="color:${on?'var(--sun)':'var(--gray)'}"><use href="#i-star"/></svg>`;
+const starTxtS=n=>'★'.repeat(n)+`<span class="off">${'★'.repeat(3-n)}</span>`;
+let toastT;
+function toast(msg,miss){const t=$('#toast');t.textContent=msg;t.classList.toggle('miss',!!miss);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1100)}
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cs=['#ef3e4a','#ffc93c','#22c493','#3aa3ff','#f28b2f'];
+  for(let i=0;i<70;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cs[i%5];
+    d.style.animationDuration=1.6+Math.random()*1.6+'s';d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+
+/* ---------- library ---------- */
+let fileText='',subFile=null;
+$('#subIn').onchange=e=>{const f=e.target.files[0];e.target.value='';addSubsToMovie(f)};
+const file=$('#file'),drop=$('#drop');
+function takeFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{fileText=String(r.result);$('#dropT').textContent=f.name;$('#fname').textContent='Ready! Check the title, then press “Make my levels”.';drop.classList.add('has');
+  if(!$('#title').value)$('#title').value=f.name.replace(/\.(srt|vtt|txt)$/i,'').replace(/[._]+/g,' ').replace(/\b(19|20)\d\d\b.*$/,'').trim();$('#make').disabled=false};r.readAsText(f)}
+file.onchange=()=>takeFile(file.files[0]);
+$('#file2').onchange=e=>{subFile=e.target.files[0]||null;$('#drop2T').textContent=subFile?'✓ '+subFile.name:'+ Also add the subtitle file in your language';$('#drop2').classList.toggle('has',!!subFile)};
+$('#aiPrompt0').onclick=e=>copyPrompt(e.target,$('#lang').value);
+$('#drop2').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file2').click()}};
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}};
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>takeFile(e.dataTransfer.files[0]));
+async function create(txt,title){
+  showErr('');
+  try{const {meta,parts}=buildMovie(txt,title,+$('#len').value,$('#lang').value);
+    if(subFile&&txt!==DEMO){try{const r=matchSubs(Object.values(parts).flat(),await readSub(subFile));meta.subFile=subFile.name;pendNote=`Matched ${r.k} of ${r.total} sentences from “${subFile.name}”${Math.abs(r.off)>=.25?` (the file was ${Math.abs(r.off).toFixed(1)} s ${r.off>0?'early':'late'}, fixed)`:''}.`+(r.k<r.total*.5?' Few lines matched: is it the same version of the film?':'')}catch(e){pendNote='The translation file could not be read: '+(e.message||e)}}
+    for(const p of meta.parts)await Store.set(`p-${meta.id}-${p.n}`,{cards:parts[p.n]});
+    await Store.set('m-'+meta.id,meta);fileText='';$('#make').disabled=true;drop.classList.remove('has');
+    $('#dropT').textContent='Drop your subtitle file here';$('#fname').textContent='or tap to choose an .srt or .vtt file';$('#title').value='';subFile=null;$('#file2').value='';$('#drop2T').textContent='+ Also add the subtitle file in your language';$('#drop2').classList.remove('has');
+    openMovie(meta);
+  }catch(e){showErr(e.message||'Something went wrong reading that file.')}
+}
+$('#make').onclick=()=>create(fileText,$('#title').value.trim());
+$('#demo').onclick=()=>create(DEMO,'Sample scene: The Night Bus');
+const KEYS={level:'Keys: Space flips the card, then Space = next. 1 to 3 pick an answer. Enter checks what you wrote.',filter:'Keys: 1 = I don\'t know it, 2 = can\'t write it, 3 = I know it, Z = undo.',exam:'Keys: 1 to 4 pick an answer.',scene:'Tip: write what you remember. Every right word counts.',drill:'Enter checks your spelling.',phr:'Enter checks what you wrote.',watch:'Your notes save by themselves.'};
+function show(v){for(const s of ['vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg'])$('#'+s).hidden=s!==v;if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
+document.addEventListener('click',e=>{if(e.target.dataset.go==='lib')goLib()});
+let movies=[];const gone=new Set();let libMsg='';
+async function goLib(){show('vMovies');const box=$('#movies');box.innerHTML='<p class="note">Loading your movies…</p>';
+  $('#libMsg').textContent=libMsg;$('#libMsg').hidden=!libMsg;libMsg='';
+  try{movies=(await Store.movies()).filter(m=>!gone.has(m.id)).sort((a,b)=>b.created-a.created)}catch(e){movies=[]}
+  box.innerHTML=movies.length?movies.map(m=>{const pc=Math.round(100*(m.known||0)/m.total);return `<div class="ticket">
+    <div class="big-ring" style="--p:${pc}"><span>${pc}%</span></div>
+    <div><h3>${esc(m.title)}</h3><span class="note">${m.parts.length} chapters · ${m.known||0} of ${m.total} sentences learned · added ${new Date(m.created).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div>
+    <div class="acts"><button class="btn" data-open="${esc(m.id)}">${pc?'Continue':'Start'}</button><div class="opts"><button class="btn ghost more" data-menu="1" aria-haspopup="true" aria-expanded="false" aria-label="Options for ${esc(m.title)}">⋯</button><div class="menu" hidden><button data-del="${esc(m.id)}">Delete movie</button></div></div></div>
+    <div class="err ask" hidden>Delete this movie and its progress? <div class="row" style="margin-top:8px"><button class="btn" data-yes="${esc(m.id)}">Delete</button><button class="btn ghost" data-keep="1">Keep it</button></div></div></div>`}).join('')
+   :'<div class="empty"><h3>No movies yet</h3><p>Add a subtitle file, or try the sample scene to see how it works.</p></div>';
+  $('#toMovies').textContent=movies.length?`My movies (${movies.length})`:'My movies';
+  $('#delAll').hidden=!movies.length;$('#delAllAsk').hidden=true;drillBtns();phBtns();
+}
+$('#delAll').onclick=()=>{closeMenus();$('#delAllAsk').hidden=false;$('#delAllYes').focus()};
+$('#delAllNo').onclick=()=>{$('#delAllAsk').hidden=true};
+$('#delAllYes').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let n=0;
+  try{for(const m of movies){for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);n++}libMsg=`Deleted ${n} ${n===1?'movie':'movies'}.`}
+  catch(err){libMsg='Could not delete every movie just now. Try again.'}
+  b.disabled=false;goLib()};
+function closeMenus(){document.querySelectorAll('#movies .menu').forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute('aria-expanded','false')})}
+document.addEventListener('click',e=>{if(!e.target.closest('.opts'))closeMenus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+$('#toMovies').onclick=goLib;
+$('#toUpload').onclick=$('#home').onclick=()=>show('vLib');
+$('#movies').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.open)return openMovie(movies.find(m=>m.id===d.open));
+  if(d.menu){const mn=b.nextElementSibling,open=mn.hidden;closeMenus();mn.hidden=!open;b.setAttribute('aria-expanded',open);if(open)mn.querySelector('button').focus();return}
+  if(d.del){closeMenus();const a=b.closest('.ticket').querySelector('.ask');a.hidden=false;a.querySelector('[data-yes]').focus();return}
+  if(d.keep){b.closest('.ask').hidden=true;return}
+  if(d.yes){const m=movies.find(x=>x.id===d.yes);if(!m)return;b.disabled=true;
+    try{for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);libMsg='Deleted “'+m.title+'”.'}catch(err){b.disabled=false;b.closest('.ask').firstChild.textContent='Could not delete it just now. Try again? ';return}
+    goLib()}};
+
+/* ---------- the map: chapters and levels on a winding path ---------- */
+let M=null,P={},chapN=null;
+let pendNote='';
+async function openMovie(m){trNote=pendNote;pendNote='';M=m;P={};chapN=null;show('vMap');showErr('');
+  $('#mTitle').textContent=m.title;
+  $('#mMeta').textContent=`${m.total} sentences · ${m.parts.length} chapters of ${m.len} minutes · translations in ${LANGS[m.lang]?.[0]||m.lang}`;
+  $('#chapters').innerHTML='<div class="wait"><div class="spin"></div>Loading your map…</div>';
+  for(const p of m.parts){try{P[p.n]=(await Store.get(`p-${m.id}-${p.n}`))?.cards||[]}catch(e){P[p.n]=[]}migrate(P[p.n]);for(const c of P[p.n])if(c.learned&&c.kw)harvest(c,m,true)}
+  renderMap();watchTranslations();
+}
+/* ---------- translation inbox: Claude translates whole chapters on request ---------- */
+let unsubs=[];
+const missingTr=()=>M.parts.reduce((k,p)=>k+[...toLearn(P[p.n]||[]),...toWrite(P[p.n]||[])].filter(c=>!c.tr).length,0);
+/* ---------- free translations: a subtitle file in your language, then Chrome for the gaps ---------- */
+function decodeSub(buf){const b=new Uint8Array(buf);
+  if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
+  if(b[0]===0xFE&&b[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){}
+  try{return new TextDecoder('windows-1256').decode(buf)}catch(e){return new TextDecoder('utf-8').decode(buf)}}
+const readSub=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(decodeSub(r.result));r.onerror=()=>no(r.error);r.readAsArrayBuffer(f)});
+const trClean=t=>t.replace(/\[[^\]]*\]|♪[^♪]*♪?|[♪#*]/g,' ').replace(/[‎‏‪-‮]/g,'').replace(/[ \t]+/g,' ').trim();
+// cards: every card of the movie. Returns how many got a translation, and the time shift used.
+function matchSubs(cards,txt){
+  txt=txt.replace(/^\s*```.*$/gm,'');
+  const cues=parseSubs(txt).map(c=>{let note='',kw=[];const keep=[];
+    for(const l of c.text.split('\n')){const x=l.trim();
+      if(/^(💡|note\s*:)/i.test(x))note=x.replace(/^(💡|note\s*:)\s*/i,'');
+      else if(/^(🔑|key\s*:)/i.test(x))kw=x.replace(/^(🔑|key\s*:)\s*/i,'').split('|').map(y=>y.split(/\s+=\s+|\s*=\s*/)).filter(y=>y.length>1&&y[0].trim()&&y[1].trim()).map(y=>[y[0].trim(),y.slice(1).join('=').trim()]);
+      else keep.push(l)}
+    return {s:c.s,e:Math.max(c.e,c.s+.5),text:trClean(keep.join('\n')),note,kw}}).filter(c=>c.text);
+  if(cues.length<5)throw new Error('That file has no subtitle lines I can read. Is it an .srt or .vtt file?');
+  const cs=[...cards].sort((a,b)=>a.t-b.t),starts=cues.map(c=>c.s);
+  const near=(t)=>{let lo=0,hi=starts.length-1;while(lo<hi){const m=(lo+hi)>>1;if(starts[m]<t)lo=m+1;else hi=m}
+    return Math.min(Math.abs(starts[lo]-t),lo?Math.abs(starts[lo-1]-t):1e9)};
+  // find the time shift (up to ±20 s) that lines the two files up best
+  const sc=[];for(let i=0;i<=160;i++){const o=-20+i*.25;let n=0;for(const c of cs)if(near(c.t-o)<.4)n++;sc.push(n)}
+  const top=Math.max(...sc);let bi=sc.reduce((b,n,i)=>n===top&&Math.abs(i-80)<Math.abs(b-80)?i:b,sc.indexOf(top)),lo=bi,hi=bi;
+  while(lo>0&&sc[lo-1]===top)lo--;while(hi<160&&sc[hi+1]===top)hi++;
+  const off=Math.abs(lo+hi-160)<=1?0:-20+(lo+hi)/2*.25,iv=cs.map((c,i)=>({c,s:c.t,e:Math.min(cs[i+1]?cs[i+1].t:c.t+6,c.t+8),got:[]}));
+  let j=0;
+  for(const q of cues){const s=q.s+off,e=q.e+off;
+    while(j<iv.length&&iv[j].e<=s-1)j++;
+    const hit=[];for(let k=Math.max(0,j-2);k<iv.length&&iv[k].s<e;k++){const ov=Math.min(e,iv[k].e)-Math.max(s,iv[k].s);if(ov>.15)hit.push([iv[k],ov])}
+    if(!hit.length)continue;
+    const parts=q.text.split('\n').map(x=>x.trim()).filter(Boolean),dash=parts.filter(x=>/^[-–—]/.test(x));
+    if(hit.length>1&&dash.length===hit.length){hit.forEach(([x],k)=>x.got.push([dash[k].replace(/^[-–—]\s*/,''),1,q]))}
+    else{const top=hit.reduce((a,b)=>b[1]>a[1]?b:a);const one=parts.join(' ').replace(/^[-–—]\s*/,'').replace(/\s+[-–—]\s*/g,' — ');
+      top[0].got.push([one,1,q]);for(const [x] of hit)if(x!==top[0])x.got.push([one,0])}}
+  let k=0;
+  for(const x of iv){const c=x.c;if(c.own||(c.tr&&c.trSrc!=='sub'&&c.trSrc!=='chrome'))continue;
+    const main=x.got.filter(g=>g[1]),use=(main.length?main:x.got.slice(0,1)).map(g=>g[0]);
+    const tr=[...new Set(use)].join(' ').trim();if(tr){c.tr=tr;c.trSrc='sub';k++;
+      const qs=main.map(g=>g[2]).filter(Boolean),lo=c.en.toLowerCase();
+      const nt=qs.map(q=>q.note).filter(Boolean).join(' ');if(nt)c.note=nt;
+      const kw=qs.flatMap(q=>q.kw).filter(([ph])=>lo.includes(ph.toLowerCase()));if(kw.length)c.kw=kw.slice(0,4)}}
+  return {k,total:cs.length,off}}
+async function addSubsToMovie(f){if(!f||!M)return;try{await addSubsText(await readSub(f),f.name)}catch(e){trNote=e.message||'Could not read that file.';renderTr()}}
+async function addSubsText(txt,name){const el=$('#trStatus');el.hidden=false;el.textContent='Matching the translation…';const f={name};
+  try{const all=M.parts.flatMap(p=>P[p.n]||[]);const r=matchSubs(all,txt);
+    for(const p of M.parts)Store.set(`p-${M.id}-${p.n}`,{cards:P[p.n]});
+    M.subFile=f.name;Store.set('m-'+M.id,M);renderMap();
+    trNote=`Matched ${r.k} of ${r.total} sentences from “${f.name}”${Math.abs(r.off)>=.25?` (the file was ${Math.abs(r.off).toFixed(1)} s ${r.off>0?'early':'late'}, fixed)`:''}.`+(r.k<r.total*.5?' Few lines matched: is it the same version of the film?':'');renderTr();
+  }catch(e){trNote=e.message||'Could not read that file.';renderTr()}}
+let trNote='';
+function aiPrompt(lang){const L=LANGS[lang]?.[0]||lang;
+  const how=lang==='darija'?'Moroccan Darija, written in Arabic letters, the natural way young Moroccans really talk (not Modern Standard Arabic)':lang==='ar'?'simple, clear Arabic':L;
+  return `You are an expert film subtitle translator. Translate the English subtitle file I give you (attached or pasted below) into ${how}.
+
+RULES
+1. Keep the exact SRT format: the same subtitle numbers, the same timestamps, the same order. Never merge, split, skip or add a subtitle. Never change a timestamp.
+2. Translate by context, not word for word. Read the scenes around each line so jokes, slang, idioms, phrasal verbs and sarcasm get their real meaning in ${L}.
+3. Under the translation of a subtitle you may add up to two extra lines, only when they help an English learner:
+   💡 a short note (max 15 words, in ${L}) explaining slang, an idiom, a phrasal verb or a hidden meaning.
+   🔑 up to 3 hard or useful English words or phrases from that subtitle with their meaning, like this: english phrase = meaning | english phrase = meaning
+   Copy each English phrase exactly as it is written in the subtitle.
+4. Keep names, places and brands as they are. Leave out sound tags like [music] or (laughs).
+5. Answer with the SRT only, inside one code block, with no explanations.
+6. If the file is too long for one answer, stop at the end of a subtitle after about 150 subtitles and write: Say "continue" for the next part. Then continue from the next subtitle number.
+
+EXAMPLE
+English:
+12
+00:01:02,500 --> 00:01:05,800
+I couldn't sleep, so I came in to finish the report.
+
+Your answer:
+12
+00:01:02,500 --> 00:01:05,800
+${lang==='darija'?'ما جانيش النعاس، داكشي علاش جيت نكمل التقرير.':'(the translation in '+L+')'}
+💡 ${lang==='darija'?'"came in" هنا معناها جا للخدمة':'(a short note in '+L+')'}
+🔑 came in = ${lang==='darija'?'جا للخدمة':'(meaning)'} | finish the report = ${lang==='darija'?'نكمل التقرير':'(meaning)'}
+
+Here is the file:
+`}
+function copyPrompt(btn,lang){navigator.clipboard?.writeText(aiPrompt(lang)).then(()=>{btn.textContent='Prompt copied!';setTimeout(()=>btn.textContent='Copy the AI prompt',2500)}).catch(()=>{btn.textContent='Copy failed'})}
+function pasteBox(){const el=$('#trStatus');el.hidden=false;el.classList.remove('ok');
+  el.innerHTML=`<span><b>Paste the AI's answer here.</b> If it came in several parts, paste them one by one: each part is added to the others.</span>
+  <textarea id="aiPaste" rows="7" dir="auto" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;…"></textarea>
+  <div class="row" style="margin:0"><button class="btn" id="aiAdd">Add these translations</button><button class="btn ghost" id="aiCancel">Cancel</button></div>`;
+  $('#aiPaste').focus();$('#aiCancel').onclick=renderTr;
+  $('#aiAdd').onclick=()=>{const t=$('#aiPaste').value;if(!t.trim())return;addSubsText(t,'the AI answer')}}
+/* Chrome's built-in translator, when this browser has it and the page may use it */
+const chromeOK=()=>typeof self!=='undefined'&&'Translator' in self;
+async function chromeFill(btn){const code=LANGS[M.lang]?.[2]||'ar',todo=M.parts.flatMap(p=>[...toLearn(P[p.n]||[]),...toWrite(P[p.n]||[])]).filter(c=>!c.tr);
+  if(!todo.length)return;btn.disabled=true;const say=t=>{btn.textContent=t};
+  try{const a=await Translator.availability({sourceLanguage:'en',targetLanguage:code});
+    if(a==='unavailable'){trNote=`Chrome can't translate into ${LANGS[M.lang]?.[0]||code} on this computer.`;renderTr();return}
+    say(a==='available'?'Starting…':'Downloading Chrome’s language pack…');
+    const t=await Translator.create({sourceLanguage:'en',targetLanguage:code,monitor(m){m.addEventListener('downloadprogress',e=>say(`Downloading… ${Math.round(100*(e.loaded||0))}%`))}});
+    let n=0;for(const c of todo){if(c.tr)continue;try{c.tr=await t.translate(c.en);c.trSrc='chrome';n++}catch(e){}if(n%10===0)say(`Translating… ${n}/${todo.length}`)}
+    for(const p of M.parts)Store.set(`p-${M.id}-${p.n}`,{cards:P[p.n]});
+    trNote=`Chrome translated ${n} sentences. They are machine translations, so I marked them on the cards.`;renderMap();renderTr();
+  }catch(e){trNote=e?.name==='NotAllowedError'||/permission|policy/i.test(e?.message||'')?'Chrome’s translator is blocked inside this page. Use a subtitle file or ask Claude instead.':`Chrome could not translate (${e?.message||e}).`;renderTr()}}
+function renderTr(){const el=$('#trStatus'),k=missingTr(),L=LANGS[M.lang]?.[0]||M.lang;el.hidden=false;el.classList.toggle('ok',!k);
+  const note=trNote?`<div class="trn">${esc(trNote)}</div>`:'',sub=`<button class="btn ghost" id="addSub">${M.subFile?'Add more':'Add'} ${esc(L)} subtitles</button><button class="btn ghost" id="aiPrompt">Copy the AI prompt</button><button class="btn ghost" id="pasteAi">Paste the AI's answer</button>`;
+  if(!k){const any=M.parts.some(p=>toLearn(P[p.n]||[]).length||toWrite(P[p.n]||[]).length);
+    el.innerHTML=`<span>${any?'All the sentences you are learning are translated.':'Sort a chapter first. Only the sentences you don\'t know need a translation.'}${M.subFile?'':` Tip: add the ${esc(L)} subtitle file of this film for free, instant translations.`}</span><div class="row" style="margin:0">${sub}</div>${note}`;return}
+  const ask=`translate ${M.title}`;
+  el.innerHTML=`<span><b>${k} sentences need a translation.</b> Free ways: add the ${esc(L)} subtitle file of this film, or copy the AI prompt, give it to any AI with your English .srt, and paste its answer here${chromeOK()?'. Chrome can also translate them':''}. ${Store.db?`For translations with key phrases, ask Claude in your project chat: “${esc(ask)}”.`:''}</span>
+    <div class="row" style="margin:0">${sub}${chromeOK()?'<button class="btn ghost" id="chromeTr">Translate the rest with Chrome</button>':''}${Store.db?'<button class="btn ghost" id="cpAsk">Copy request</button>':''}</div>${note}`;
+  $('#cpAsk')&&($('#cpAsk').onclick=e=>navigator.clipboard?.writeText(ask).then(()=>{e.target.textContent='Copied!'}).catch(()=>{}))}
+$('#trStatus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addSub')$('#subIn').click();if(b.id==='chromeTr')chromeFill(b);if(b.id==='aiPrompt')copyPrompt(b,M.lang==='ar'?'darija':M.lang);if(b.id==='pasteAi')pasteBox()});
+function mergeTr(n,rows){const cs=P[n];if(!cs)return 0;let k=0;
+  for(const [i,tr,note,kw] of rows||[]){const c=cs.find(x=>x.id===+i);if(!c||!tr)continue;const kj=JSON.stringify(Array.isArray(kw)?kw:[]);
+    if(!c.own&&c.tr!==String(tr)){c.tr=String(tr);c.note=String(note||'');delete c.trSrc;k++}if(JSON.stringify(c.kw||[])!==kj){c.kw=JSON.parse(kj);k++}}
+  if(k){Store.set(`p-${M.id}-${n}`,{cards:cs});if(!$('#vMap').hidden)renderMap();renderTr();
+    if(!$('#vPlay').hidden&&cur&&cards===cs&&mode==='level'&&phase==='disc'&&!editing)render()}
+  return k}
+function watchTranslations(){unsubs.forEach(u=>u());unsubs=[];renderTr();if(!Store.db)return;const mv=M;
+  for(const p of mv.parts){const n=p.n;
+    try{unsubs.push(Store.db.doc(`translations/${mv.id}-${n}`).onSnapshot(async snap=>{if(M!==mv)return;
+      if(snap.exists){mergeTr(n,snap.data().t);return}
+      if(snap.metadata.fromCache)return;
+      const lines=[...toLearn(P[n]||[]),...toWrite(P[n]||[])].filter(c=>!c.tr).map(c=>[c.id,c.en]);if(!lines.length)return;
+      try{const ib=Store.db.doc(`inbox/${mv.id}-${n}`);const had=await ib.get();
+        if(!had.exists)await ib.set({movie:mv.id,title:mv.title,lang:LANGS[mv.lang]?.[0]||mv.lang,chapter:mv.parts.indexOf(p)+1,from:p.from,to:p.to,created:Date.now(),lines})}catch(e){}
+    },()=>{}))}catch(e){}}
+}
+/* ---------- known-sentence bank, shared by every movie ---------- */
+let bank={};
+const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+const TRIV=new Set("yeah yes yep yup no nope ok okay oh ah uh um hmm mmm huh hey hi hello bye thanks thank you right alright all sure wow what come on go please sorry good fine great cool ya man so well".split(' '));
+const trivial=s=>{const w=norm(s).split(' ').filter(Boolean);return w.length>0&&w.length<=3&&w.every(x=>TRIV.has(x))};
+const known=c=>!!bank[norm(c.en)]||trivial(c.en);
+let bankT;const saveBank=()=>{clearTimeout(bankT);bankT=setTimeout(()=>Store.set('bank',{s:bank}),700)};
+function addBank(c){bank[norm(c.en)]=c.en;saveBank()}
+function delBank(k){delete bank[k];saveBank()}
+const sorted=c=>known(c)||c.f==='u'||c.f==='w';
+const toWrite=cs=>cs.filter(c=>c.f==='w');
+const toLearn=cs=>cs.filter(c=>c.f==='u'&&!known(c));
+function migrate(cs){for(const c of cs)if(c.learned&&!c.f)c.f='u'}
+const SB=25;
+function chap(p){const cs=P[p.n]||[],L=toLearn(cs),W=toWrite(cs),unsorted=cs.filter(c=>!sorted(c)).length,learned=L.filter(c=>c.learned).length,wDone=W.filter(c=>c.learned).length;
+  const rounds=[],lvAll=[];
+  for(let b=0;b*SB<cs.length;b++){const rc=cs.slice(b*SB,b*SB+SB),lv=levels(toLearn(rc)),lw=levels(toWrite(rc));
+    rounds.push({b,cards:rc,unsorted:rc.filter(c=>!sorted(c)).length,known:rc.filter(c=>known(c)&&c.f!=='w').length,write:lw.flat().length,lv,lw});lv.forEach(l=>lvAll.push({b,l}));lw.forEach(l=>lvAll.push({b,l,w:1}))}
+  const filterDone=!unsorted,learnDone=filterDone&&L.every(c=>c.learned)&&wDone===W.length,passed=filterDone&&wDone===W.length&&(!L.length||(M.passed||[]).includes(p.n));
+  return {cs,L,W,wDone,lv:lvAll.map(x=>x.l),lvAll,rounds,unsorted,learned,filterDone,learnDone,passed,knownN:cs.filter(known).length,
+    nextRound:rounds.findIndex(r=>r.unsorted),due:L.filter(c=>c.learned&&c.due<=Date.now()).length}}
+const chapOpen=ci=>ci===0||(M.passed||[]).includes(M.parts[ci-1].n)||chap(M.parts[ci-1]).passed;
+function countKnown(){let k=0;for(const p of M.parts)k+=(P[p.n]||[]).filter(c=>known(c)||c.learned).length;if(k!==M.known){M.known=k;Store.set('m-'+M.id,M)}}
+function pushInbox(n){if(!Store.db)return;const p=M.parts.find(x=>x.n===n);const lines=[...toLearn(P[n]||[]),...toWrite(P[n]||[])].filter(c=>!c.tr).map(c=>[c.id,c.en]);if(!lines.length)return;
+  Store.db.doc(`inbox/${M.id}-${n}`).set({movie:M.id,title:M.title,lang:LANGS[M.lang]?.[0]||M.lang,chapter:M.parts.indexOf(p)+1,from:p.from,to:p.to,created:Date.now(),lines}).catch(()=>{})}
+
+/* ---------- the map: chapters, then sort, levels and exam on a winding path ---------- */
+function levels(cards){const out=[];for(let i=0;i<cards.length;i+=prof.target)out.push(cards.slice(i,i+prof.target));return out}
+const lvDone=l=>l.every(c=>c.learned);
+const lvStars=l=>lvDone(l)?Math.min(...l.map(c=>c.st||1)):0;
+const ZIG=[0,.6,1,.6,0,-.6,-1,-.6];
+$('#target').onchange=e=>{prof.target=+e.target.value;saveProf();renderBar();renderMap()};
+function banner(p,ci,i,open){const col='c'+((ci+1)%4),un=chapOpen(ci);
+  const pc=i.cs.length?Math.round(100*(i.passed?i.cs.length:i.knownN+i.learned)/i.cs.length):0;
+  const status=!un?`Pass the Chapter ${ci} exam to open it`:i.passed?`Exam passed. You know all ${i.cs.length} sentences`:i.learnDone?'All learned. The chapter exam is open!'
+    :`${i.cs.length-i.unsorted} of ${i.cs.length} sorted`+(i.L.length?` · ${i.learned} of ${i.L.length} new sentences learned`:'')+(i.W.length?` · ${i.wDone} of ${i.W.length} written`:'');
+  const label=i.passed?'Open':(i.unsorted<i.cs.length?'Continue':'Start');
+  return `<div class="banner ${un?col:'locked'}"><div><h3>${un?'':'<svg class="lk"><use href="#i-lock"/></svg> '}Chapter ${ci+1} · ${mmss(p.from)} to ${mmss(p.to)}</h3>
+    <span class="note">${status}</span>${i.passed?'<br><span class="ready">Ready to watch without subtitles!</span>':''}</div>
+    <div class="acts">${i.due&&un?`<button class="btn" data-review="${p.n}">Review ${i.due}</button>`:''}${open&&un?`<button class="btn" data-chap="${p.n}">${label}</button>`:''}</div>
+    <div class="bar"><i style="width:${pc}%"></i></div></div>`}
+const node=(o,k)=>`<button class="lv ${o.cls}${o.big?' big':''}" style="--o:${ZIG[k%8]}" ${o.can?o.data:'disabled'} aria-label="${o.aria}">
+  ${o.here?`<span class="bubble">${o.bub||'Start here'}</span>`:''}<span class="dot">${o.inner}</span><span class="stars">${o.sub||''}</span></button>`;
+const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
+function renderMap(){renderBar();drillBtns();phBtns();
+  $('#target').innerHTML=[5,10,15,20].map(n=>`<option ${n===prof.target?'selected':''}>${n}</option>`).join('');
+  const ci=M.parts.findIndex(p=>p.n===chapN);
+  if(ci<0||!chapOpen(ci)){chapN=null;
+    $('#chapters').innerHTML='<div class="chlist">'+M.parts.map((p,ci)=>banner(p,ci,chap(p),true)).join('')+'</div>';return}
+  const p=M.parts[ci],i=chap(p),col='c'+((ci+1)%4);let k=0,here=false;const out=[];
+  const pick=c=>{if(c&&!here){here=true;return true}return false};
+  let open=true,gi=0;
+  i.rounds.forEach((r,ri)=>{const sd=!r.unsorted,prevSorted=ri===0||!i.rounds[ri-1].unsorted,scls=sd?'done':prevSorted?'open':'lock';
+    out.push(node({cls:scls,can:scls!=='lock',data:`data-filter="${p.n}" data-b="${ri}"`,aria:`Sort round ${ri+1}`,inner:scls==='lock'?ico('lock'):sd?ico('check'):ico('sort'),
+      here:pick(scls==='open'),bub:`Sort ${r.unsorted} sentences`,sub:sd?`${r.known} known`:`Sort ${ri+1}`},k++));
+    if(!sd)open=false;
+    i.lvAll.forEach((x,li)=>{if(x.b!==ri)return;const l=x.l,done=lvDone(l),cls=done?'done':open?'open':'lock',can=done||open;if(!done)open=false;
+      out.push(node({cls:cls+(x.w?' wlv':''),can,data:`data-c="${p.n}" data-l="${li}"`,aria:`${x.w?'Writing level':'Level'} ${li+1}`,inner:cls==='lock'?ico('lock'):done?ico('check'):x.w?ico('pen'):li+1,here:pick(cls==='open'),bub:x.w?'Write them':'',sub:done?starTxtS(lvStars(l)):x.w?'Writing':''},k++))})});
+  const lrn=i.L.filter(c=>c.learned).length;if(lrn>=2){const best=(M.scene||{})[p.n];
+    out.push(node({cls:best?'done':'open',can:true,data:`data-scene="${p.n}"`,aria:'Scene rewrite',inner:ico('pen'),sub:best?`Scene ${best}%`:'Scene'},k++))}
+  if(!i.filterDone||i.L.length){const cls=i.passed?'done':i.learnDone?'open':'lock';
+    out.push(node({cls,big:true,can:cls!=='lock',data:`data-exam="${p.n}"`,aria:'Chapter exam',inner:ico('trophy'),here:pick(cls==='open'),bub:'Take the exam',sub:i.passed?'Passed':'Exam'},k++))}
+  if(i.passed){const w=(M.watch||{})[p.n];out.push(node({cls:w?'done':'open',can:true,data:`data-watch="${p.n}"`,aria:'Watch it without subtitles',inner:ico('play'),here:pick(!w),bub:'Watch it now!',sub:w?`Watched ${w.pc}%`:'Watch it'},k++))}
+  const msg=i.filterDone&&!i.L.length&&!i.W.length?'<p class="win-note">You already know every sentence in this chapter. It counts as passed!</p>':'';
+  $('#chapters').innerHTML=`<div class="row" style="margin-top:14px"><button class="link" data-back="1">← All chapters</button></div>
+    <div class="chap ${col}" style="margin-top:8px">${banner(p,ci,i,false)}${msg}<details class="ndet" ${(M.notes||{})[p.n]?'open':''}><summary>📝 My notes for this chapter</summary>${noteBox(p.n,'nMap')}</details><div class="path">${out.join('')}</div></div>`;bindNote(p.n,'nMap');
+  const hb=$('.bubble');if(hb)setTimeout(()=>hb.scrollIntoView({block:'center',behavior:'smooth'}),200);
+}
+$('#chapters').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.chap!=null){chapN=+d.chap;renderMap();window.scrollTo(0,0);return}
+  if(d.back){chapN=null;renderMap();window.scrollTo(0,0);return}
+  if(d.filter!=null)return startFilter(+d.filter,+d.b);
+  if(d.exam!=null)return startExam(+d.exam);
+  if(d.scene!=null)return startScene(+d.scene);
+  if(d.watch!=null)return startWatch(+d.watch);
+  if(d.review)return startRun(+d.review,null);
+  if(d.c!=null)startRun(+d.c,+d.l)};
+
+/* ---------- translation with Claude ---------- */
+let sampleOff=false;
+const gt=c=>`https://translate.google.com/?sl=en&tl=${LANGS[M.lang]?.[2]||'ar'}&op=translate&text=${encodeURIComponent(c.en)}`;
+async function translate(list){
+  const todo=list.filter(c=>!c.tr);if(!todo.length||sampleOff)return '';
+  const sample=await use('sample');
+  if(!sample){sampleOff=true;return Store.db?`Some cards aren't translated yet. Ask Claude in your project chat: “translate ${M.title}”. They fill in by themselves, even while you play.`:'Translations need this page open on claude.ai. Use the Google Translate button on each card for now.'}
+  const L=LANGS[M.lang]?.[0]||M.lang;
+  const prompt=`You help a learner of English understand movie dialogue. Their own language is ${L}${M.lang==='darija'?' (Moroccan Arabic, written in Arabic script the way people text it)':''}.
+Translate each English line into natural, spoken ${L}, keeping the tone. The lines are consecutive dialogue from the film "${M.title}".
+For each line also write "note": a very short explanation in ${L} (at most 15 words) of any slang, idiom or phrasal verb in the line, or "" if there is none.
+Reply with ONLY a JSON array, one object per line, same order. Example: [{"i":3,"tr":"...","note":""}]
+
+Lines:
+${JSON.stringify(todo.map(c=>({i:c.id,en:c.en})))}`;
+  let res;
+  try{res=await sample.json(prompt,{modelTier:'quick'})}
+  catch(e){
+    if(['capability_removed','invalid_json','invalid_request'].includes(e?.code)){
+      try{const {text}=await sample(prompt,{modelTier:'quick'});res=JSON.parse((text.match(/\[[\s\S]*\]/)||['[]'])[0])}catch(e2){e=e2}}
+    if(!res){const c=e?.code||'unknown';
+      if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c))sampleOff=true;
+      return c==='not_granted'?'Translation is off because Claude was not allowed on this page. Reload the page and choose Allow to turn it on.'
+        :c==='rate_limited'?'Claude is busy or your usage limit was reached. Try this level again in a few minutes.'
+        :`Translation failed (${c}). Use the Google Translate link on the card, or try again later.`}}
+  if(!Array.isArray(res))res=res?.lines||res?.items||Object.values(res||{}).find(Array.isArray)||[];
+  for(const r of res){const c=list.find(x=>x.id===+r.i);if(c&&r.tr){c.tr=String(r.tr);c.note=String(r.note||'')}}
+  return list.some(c=>!c.tr)?'Some lines came back without a translation. Use the Google Translate link on those cards.':'';
+}
+
+
+/* ---------- playing a level ---------- */
+let mode='level',partN=0,lvIdx=null,cards=[],run=[],queue=[],cur=null,flipped=false,missed=new Set(),passed=new Set(),editing=false,gained=0,goalHit=false,combo=0,bestCombo=0;
+const opt={ear:false,auto:false};
+try{Object.assign(opt,JSON.parse(localStorage.getItem('msc:opt')||'{}'))}catch(e){}
+const saveOpt=()=>{try{localStorage.setItem('msc:opt',JSON.stringify(opt))}catch(e){}};
+let tts=null;use('tts').then(t=>{tts=t;if(!t)$('#tEar').hidden=$('#tAuto').hidden=true});
+function syncToggles(){$('#tEar').setAttribute('aria-pressed',opt.ear);$('#tAuto').setAttribute('aria-pressed',opt.auto)}
+for(const [id,k] of [['#tEar','ear'],['#tAuto','auto']])$(id).onclick=()=>{opt[k]=!opt[k];saveOpt();syncToggles();if(cur&&!flipped)render()};
+function say(rate){if(!tts||!cur)return;tts.speak(cur.en,{rate:rate||1,language:'en'}).catch(()=>{})}
+const save=()=>Store.set(`p-${M.id}-${partN}`,{cards});
+const CHEERS=['Nice!','Great!','You got it!','Awesome!','Well done!','Perfect!','Brilliant!'];
+const MISS=['Keep going!','Almost! It will come back.','No problem, try again soon.'];
+
+/* ---------- playing a level: Discover, then Practice ---------- */
+let phase='disc',dIdx=0,tasks=[],task=null,hits={},tLock=false,built=[],wLv=false;
+async function startRun(n,li){
+  partN=n;chapN=n;lvIdx=li;cards=P[n];mode='level';const ci=M.parts.findIndex(p=>p.n===n);
+  const now=Date.now();
+  const ent=li==null?null:chap(M.parts.find(p=>p.n===n)).lvAll[li];wLv=!!ent?.w;
+  run=li==null?toLearn(cards).filter(c=>c.learned&&c.due<=now).slice(0,prof.target*2):ent?.l||[];
+  missed=new Set();passed=new Set();hits={};gained=0;goalHit=false;cur=null;combo=0;bestCombo=0;
+  $('#pTitle').textContent=`Chapter ${ci+1} · ${li==null?'Review':(wLv?'Writing level ':'Level ')+(li+1)}`;
+  show('vPlay');syncToggles();showErr('');$('#combo').textContent='';
+  $('#stage').innerHTML='<div class="wait"><div class="spin"></div><div>Getting your cards ready…</div></div>';$('#ctrl').innerHTML='';
+  const msg=await translate(run);if(msg)showErr(msg);save();
+  if(li==null||wLv){startPractice();return}
+  phase='disc';dIdx=0;dFlip=false;pron=[0,0,0];renderDisc();if(tts)say();
+}
+function drawBar(){const n=run.length||1;
+  $('#pbar').style.width=(phase==='disc'?Math.round(100*dIdx/n):Math.round(100*passed.size/n))+'%';
+  $('#pbar').style.background=phase==='disc'?'var(--sky)':''}
+function next(){} // kept for older calls
+const words=s=>String(s).split(/\s+/).filter(Boolean);
+const bare=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
+function hl(c){let h=esc(c.en);for(const [ph] of c.kw||[]){if(!ph)continue;const e=esc(ph).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  h=h.replace(new RegExp(`(^|[^\\w])(${e})(?=[^\\w]|$)`,'i'),'$1<mark>$2</mark>')}return h}
+let dFlip=false,pron=[0,0,0];
+const PRON=[['Slow',.7,'Repeat it slowly'],['Medium',1,'Repeat it at normal speed'],['Loud',1,'Say it loud and clear']];
+function renderDisc(){cur=run[dIdx];drawBar();if(!cur)return startPractice();
+  const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr',chips=`<span class="chip l">Discover</span><span class="chip r">${dIdx+1} / ${run.length}</span>`;
+  $('#stage').innerHTML=`<div class="card${dFlip?' flipped':''}" id="card" role="button" tabindex="0" aria-label="Card, press to see the meaning"><div class="inner">
+    <div class="face front">${chips}<div class="sen">${hl(cur)}</div><div class="hint">Read it, listen, then tap to see the meaning</div></div>
+    <div class="face back">${chips}<div class="sen sm">${hl(cur)}</div>
+      ${cur.tr?`<div class="tr" dir="${rtl}">${esc(cur.tr)}</div>${cur.trSrc==='chrome'?'<span class="src">Machine translation (Chrome)</span>':cur.trSrc==='sub'?'<span class="src">From the subtitle file</span>':''}`:`<div class="hint">No translation yet</div><a class="btn ghost" href="${esc(gt(cur))}" target="_blank" rel="noopener">Open in Google Translate</a>`}
+      ${(cur.kw||[]).length?`<div class="kws">${cur.kw.map(([p,m])=>`<div class="kw"><b>${esc(p)}</b><span dir="${rtl}">${esc(m)}</span></div>`).join('')}</div>`:''}
+      ${cur.note?`<div class="nt" dir="${rtl}">${esc(cur.note)}</div>`:''}</div></div></div>`;
+  const card=$('#card');card.onclick=e=>{if(e.target.closest('a'))return;dFlip=!dFlip;card.classList.toggle('flipped',dFlip);discCtrl()};
+  card.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();card.click()}};
+  discCtrl()}
+function discCtrl(){const done=pron.filter(Boolean).length;
+  const box=`<div class="pron"><div class="ptitle">Practise saying it <span>${done}/3</span></div>${PRON.map(([n,r,l],k)=>`<div class="prow${pron[k]?' on':''}">
+      ${tts?`<button class="btn ghost sm" data-say="${k}" aria-label="Play ${n.toLowerCase()}">🔊 ${n}</button>`:`<b>${n}</b>`}
+      <label><input type="checkbox" data-pr="${k}" ${pron[k]?'checked':''}> ${l}</label></div>`).join('')}</div>`;
+  $('#ctrl').innerHTML=`${!dFlip?'<div class="row"><button class="btn full sky" id="flip">Show the meaning</button></div>':''}${box}
+    <div class="row"><button class="btn full mint" id="gotIt">${done===3?'Got it! Next':'Got it'}</button></div>
+    <div class="row"><button class="link" id="edit">Edit translation</button>${dIdx>0?'<button class="link" id="dBack">← Back</button>':''}<button class="link" id="skipP">Skip to practice</button></div>`;
+  $('#flip')&&($('#flip').onclick=()=>$('#card').click());
+  $('#ctrl').querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>say(PRON[+b.dataset.say][1]));
+  $('#ctrl').querySelectorAll('[data-pr]').forEach(i=>i.onchange=()=>{const k=+i.dataset.pr;pron[k]=i.checked?1:0;if(i.checked){prof.xp+=1;renderBar();toast(pron.every(Boolean)?'Great pronunciation practice! +1 XP':'+1 XP')}discCtrl()});
+  $('#gotIt').onclick=()=>{dIdx++;dFlip=false;pron=[0,0,0];saveProf();renderDisc();if(tts&&run[dIdx])say()};
+  $('#dBack')&&($('#dBack').onclick=()=>{dIdx--;dFlip=false;pron=[0,0,0];renderDisc()});
+  $('#skipP').onclick=startPractice;
+  $('#edit').onclick=()=>{editing=true;$('#editTr').value=cur.tr||'';$('#editBox').hidden=false;$('#editTr').focus()}}
+function typesFor(c){const w=words(c.en).length,trs=new Set(cards.filter(x=>x.tr).map(x=>x.tr)).size;
+  const A=[],B=[];if(c.tr&&trs>=3)A.push('mean');if(tts)A.push('listen');if(w>=3)B.push('build');if(w>=4&&gapWord(c))B.push('gap');
+  if(!A.length)A.push(...(B.length?B:['build']));if(!B.length)B.push(...A);return [A,B,['write']]}
+const pick1=a=>a[Math.floor(Math.random()*a.length)];
+function startPractice(){phase='prac';tasks=[];const review=lvIdx==null;
+  if(wLv){const s1=c=>{const a=wStage(c,1),b=wStage(c,2);return a===b?'lcw':a};
+    tasks=[...shuffle(run).map(c=>({c,type:'write',stage:null,force:s1(c)})),...shuffle(run).map(c=>({c,type:'write',force:wStage(c,2)}))];nextTask();return}
+  const first=shuffle(run).map(c=>({c,type:review?'write':pick1(typesFor(c)[0])}));
+  const second=review?[]:shuffle(run).map(c=>{const [A,B]=typesFor(c),f=first.find(t=>t.c===c).type;return {c,type:pick1(B.filter(x=>x!==f).length?B.filter(x=>x!==f):B)}});
+  const third=review?[]:shuffle(run).map(c=>({c,type:'write'}));
+  tasks=[...first,...second,...third];nextTask()}
+function gapWord(c){const ws=words(c.en).map((w,i)=>[bare(w),i]).filter(([b])=>b.length>=4&&!/'/.test(b));if(!ws.length)return null;
+  return ws.sort((a,b)=>b[0].length-a[0].length)[0]}
+function nextTask(){tLock=false;built=[];drawBar();$('#combo').textContent=combo>=2?`${combo}× combo`:'';
+  task=tasks.shift()||null;if(!task){cur=null;return finish()}cur=task.c;const c=cur,rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  const head=(lbl)=>`<span class="chip l">${lbl}</span><span class="chip r">${passed.size} / ${run.length} learned</span>`;
+  const playBtn='<button class="play" id="play" aria-label="Play the sentence"><svg width="34" height="34"><use href="#i-play"/></svg></button>';
+  if(task.type==='mean'||task.type==='listen'){
+    const pool=task.type==='mean'?[...new Set(cards.filter(x=>x.tr&&x!==c).map(x=>x.tr))]:[...new Set(cards.filter(x=>x!==c).map(x=>x.en))];
+    const right=task.type==='mean'?c.tr:c.en;task.right=right;task.opts=shuffle([right,...shuffle(pool.filter(x=>x!==right)).slice(0,2)]);
+    $('#stage').innerHTML=`<div class="sortcard">${head(task.type==='mean'?'Pick the meaning':'Listen')}
+      ${task.type==='mean'?`<div class="sen">${esc(c.en)}</div><div class="hint">What does it mean?</div>`:`${playBtn}<div class="hint">Which sentence did you hear?</div>`}</div>`;
+    $('#ctrl').innerHTML=`<div class="choices">${task.opts.map((o,k)=>`<button class="opt" data-o="${k}" ${task.type==='mean'?`dir="${rtl}"`:''}><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+    $('#ctrl').querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickOpt(+b.dataset.o));
+    if(task.type==='listen')say();
+  }else if(task.type==='gap'){
+    const ws=words(c.en),[g,gi]=gapWord(c);task.right=g;
+    const others=[...new Set(cards.flatMap(x=>words(x.en).map(bare)).filter(w=>w.length>=3&&w!==g&&!/'/.test(w)))];
+    const near=shuffle(others).sort((a,b)=>Math.abs(a.length-g.length)-Math.abs(b.length-g.length)).slice(0,6);
+    task.opts=shuffle([g,...shuffle(near).slice(0,2)]);
+    const shown=ws.map((w,i)=>i===gi?w.replace(/[A-Za-z0-9']+/,'<span class="gap">_____</span>'):esc(w)).join(' ');
+    $('#stage').innerHTML=`<div class="sortcard">${head('Fill the gap')}<div class="sen">${shown}</div>
+      ${c.tr?`<div class="tr small" dir="${rtl}">${esc(c.tr)}</div>`:''}<div class="hint">Which word is missing?</div></div>`;
+    $('#ctrl').innerHTML=`<div class="choices">${task.opts.map((o,k)=>`<button class="opt" data-o="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+    $('#ctrl').querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickOpt(+b.dataset.o));
+  }else if(task.type==='write'){
+    const st=task.force||wStage(c,task.stage),ws=words(c.en),pre=st!=='lcw'&&ws.length>10?Math.floor(ws.length/2):0;
+    task.st=st;task.right=ws.slice(pre).join(' ');task.pre=ws.slice(0,pre).join(' ');
+    const lbl={lcw:'Look, cover, write',dict:'Dictation',back:'Translate back'}[st];
+    const hint={lcw:'Read it well. When you start typing, it hides.',dict:'Listen and write what you hear',back:'Write this in English'}[st];
+    $('#stage').innerHTML=`<div class="sortcard">${head(lbl)}
+      ${st==='lcw'?`<div class="sen" id="look">${esc(c.en)}</div>`:''}
+      ${st==='back'&&c.tr?`<div class="tr" dir="${rtl}">${esc(c.tr)}</div>`:''}
+      ${st==='dict'?playBtn:''}${st==='dict'&&c.tr?`<div class="tr small" dir="${rtl}">${esc(c.tr)}</div>`:''}
+      ${pre?`<div class="given">${esc(task.pre)} …</div>`:''}
+      <div class="hint">${hint}${pre?'. The start is given.':''}</div></div>`;
+    $('#ctrl').innerHTML=`<div class="wrow"><textarea class="search wbox" id="wIn" rows="2" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in English" aria-label="Your answer"></textarea><button class="btn mint" id="wGo">Check</button></div>
+      <div class="row">${st==='dict'?'<button class="btn ghost" id="hear">🔊 Again</button><button class="btn ghost" id="slow">🐢 Slow</button>':''}<button class="link" id="wHint">Show the first letters</button></div>`;
+    const inp=$('#wIn');
+    inp.oninput=()=>{const l=$('#look');if(l&&!l.classList.contains('cover')){l.classList.add('cover');l.setAttribute('aria-hidden','true')}};
+    const check=()=>{if(tLock)return;const v=inp.value;if(!v.trim())return;inp.disabled=true;$('#wGo').disabled=true;gradeWrite(v)};
+    $('#wGo').onclick=check;inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}};
+    $('#wHint').onclick=()=>{task.hint=1;const h=words(task.right).map(w=>w.replace(/[A-Za-z]/g,(ch,i)=>i===0||!/[A-Za-z]/.test(w[i-1]||'')?ch:'_')).join(' ');$('#wHint').outerHTML=`<span class="hint">${esc(h)}</span>`;inp.focus()};
+    $('#hear')&&($('#hear').onclick=()=>say());$('#slow')&&($('#slow').onclick=()=>say(.7));$('#play')&&($('#play').onclick=()=>say());
+    if(st==='dict')say();setTimeout(()=>inp.focus(),50);
+  }else{ // build the sentence
+    const ws=words(c.en),fixed=Math.max(0,ws.length-9);task.ws=ws;task.fixed=fixed;
+    task.tiles=shuffle(ws.slice(fixed).map((w,i)=>({w,i})));
+    renderBuild();
+  }
+  addSkip();if(opt.auto&&task.type!=='listen'&&task.type!=='mean')say()}
+function addSkip(){if(!$('#tSkip'))$('#ctrl').insertAdjacentHTML('beforeend','<div class="row"><button class="link" id="tSkip">Skip this one →</button></div>');
+  $('#tSkip').onclick=()=>{if(tLock)return;tts?.stop?.();nextTask()}}
+function renderBuild(){const c=cur,rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  const pre=task.ws.slice(0,task.fixed).map(w=>`<span class="tile fixed">${esc(w)}</span>`).join('');
+  $('#stage').innerHTML=`<div class="sortcard"><span class="chip l">Build the sentence</span><span class="chip r">${passed.size} / ${run.length} learned</span>
+    ${c.tr?`<div class="tr small" dir="${rtl}">${esc(c.tr)}</div>`:tts?'<button class="play" id="play" aria-label="Play the sentence"><svg width="34" height="34"><use href="#i-play"/></svg></button>':''}
+    <div class="slot">${pre}${built.map((t,k)=>`<button class="tile" data-un="${k}">${esc(t.w)}</button>`).join('')||(pre?'':'<span class="hint">Tap the words in the right order</span>')}</div></div>`;
+  $('#ctrl').innerHTML=`<div class="bank">${task.tiles.map((t,k)=>`<button class="tile" data-k="${k}" ${built.includes(t)?'disabled':''}>${esc(t.w)}</button>`).join('')}</div>
+    <div class="row">${tts?'<button class="btn ghost" id="hear">🔊 Hear it</button>':''}</div>`;
+  $('#stage').querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{if(tLock)return;built.splice(+b.dataset.un,1);renderBuild()});
+  $('#ctrl').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(tLock)return;built.push(task.tiles[+b.dataset.k]);
+    if(built.length===task.tiles.length){const ok=built.map(t=>bare(t.w)).join(' ')===task.ws.slice(task.fixed).map(bare).join(' ');renderBuild();answerTask(ok)}else renderBuild()});
+  $('#hear')&&($('#hear').onclick=say);$('#play')&&($('#play').onclick=say)}
+function pickOpt(k){if(tLock)return;const ok=task.opts[k]===task.right;
+  $('#ctrl').querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(task.opts[j]===task.right)b.classList.add('right');else if(j===k)b.classList.add('wrong')});
+  answerTask(ok)}
+function answerTask(ok,typed,dh){tLock=true;const c=cur,need=lvIdx==null?1:wLv?2:3;
+  if(ok){hits[c.id]=(hits[c.id]||0)+1;combo++;bestCombo=Math.max(bestCombo,combo);let msg=CHEERS[Math.floor(Math.random()*CHEERS.length)];
+    if(hits[c.id]>=need&&!passed.has(c.id)){passed.add(c.id);const isNew=!c.learned;c.learned=1;c.seen=1;if(c.f==='w')addBank(c);harvest(c,M);
+      c.box=Math.min(5,(c.box||0)+(missed.has(c.id)?1:2));c.due=Date.now()+IV[c.box]*DAY;
+      const xp=isNew?(missed.has(c.id)?5:10):2;gained+=xp;if(isNew){if(addLearned(xp))goalHit=true}else prof.xp+=xp;msg+=` +${xp} XP`;
+      if(goalHit&&prof.count===prof.target)setTimeout(()=>toast(`Daily goal done! ${prof.streak} day streak`),1200)}
+    toast(combo>=3?`${combo} in a row! ${msg}`:msg);renderBar();save();
+    if(task.type==='build')$('#stage .slot').classList.add('ok');
+    setTimeout(nextTask,900);return}
+  missed.add(c.id);combo=0;if(lvIdx==null)c.box=0;
+  const [A,B]=typesFor(c),alt=[...A,...B].filter(x=>x!==task.type);
+  tasks.splice(Math.min(tasks.length,3),0,task.type==='write'?{c,type:'write',stage:task.stage,force:task.force}:{c,type:alt.length?pick1(alt):task.type});
+  toast(MISS[Math.floor(Math.random()*MISS.length)],true);save();
+  const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  if(task.type==='build')$('#stage .slot').classList.add('bad');
+  showFix(c,false,typed,dh)}
+function showFix(c,almost,typed,dh){tLock=true;const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  if(almost){combo=0;missed.add(c.id);tasks.splice(Math.min(tasks.length,4),0,{c,type:'write',stage:task.stage,force:task.force})}
+  $('#ctrl').insertAdjacentHTML('beforeend',`<div class="fix${almost?' near':''}">${dh?`<div class="diff">${dh}</div>`:typed?`<div class="you">You wrote: <s>${esc(typed)}</s></div>`:''}<div class="sen">${hl(c)}</div>${c.tr?`<div class="tr small" dir="${rtl}">${esc(c.tr)}</div>`:''}
+    ${almost?'<p class="note">So close! It comes back once more so you can write it perfectly.</p>':''}<button class="btn full sky" id="goOn">Continue</button></div>`);
+  $('#goOn').onclick=nextTask;$('#goOn').focus()}
+function lev(a,b){const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[n]}
+const wnorm=s=>norm(s).replace(/\b(i'm)\b/g,'i am').replace(/n't\b/g,' not').replace(/'re\b/g,' are').replace(/'ll\b/g,' will').replace(/'ve\b/g,' have').replace(/\s+/g,' ').trim();
+function closeTo(v,right){const a=wnorm(v),b=wnorm(right);if(a===b)return 2;const d=lev(a,b);return d<=Math.max(1,Math.floor(b.length*.12))?1:0}
+
+/* ---------- writing: ladder, word-by-word correction, tricky words ---------- */
+function wStage(c,forced){const lv=forced??(c.wl||0);
+  const can={lcw:true,dict:!!tts,back:!!c.tr};const order=lv<=0?['lcw']:lv===1?['dict','back','lcw']:['back','dict','lcw'];
+  return order.find(x=>can[x])||'lcw'}
+// align typed words with the right words; returns html and the right words you missed
+function wdiff(typed,right){const A=words(typed),B=words(right),a=A.map(w=>wnorm(w)),b=B.map(w=>wnorm(w));
+  const m=a.length,n=b.length,L=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const out=[],bad=[];let i=0,j=0,ok=0,ta=[],tb=[];
+  const flush=()=>{const k=Math.max(ta.length,tb.length);for(let x=0;x<k;x++){const y=ta[x],r=tb[x];
+      if(r!=null&&y!=null){out.push(`<span class="w bad" title="You wrote ${esc(y)}"><s>${esc(y)}</s> ${esc(r)}</span>`);bad.push([r,y])}
+      else if(r!=null){out.push(`<span class="w miss">${esc(r)}</span>`);bad.push([r,''])}
+      else out.push(`<span class="w extra"><s>${esc(y)}</s></span>`)}ta=[];tb=[]};
+  while(i<m||j<n){if(i<m&&j<n&&a[i]===b[j]){flush();out.push(`<span class="w ok">${esc(B[j])}</span>`);ok++;i++;j++}
+    else if(j<n&&(i>=m||L[i][j+1]>=L[i+1][j]))tb.push(B[j++]);else ta.push(A[i++])}
+  flush();return {html:out.join(' '),bad,score:n?ok/n:1,exact:ok===n&&m===n}}
+const misspelt=(r,y)=>y&&lev(bare(y),bare(r))<=Math.max(1,Math.ceil(bare(r).length/3));
+function gradeWrite(v){const c=cur,d=wdiff(v,task.right),cl=closeTo(v,task.right);if(cl===2)d.exact=true;const near=!d.exact&&(cl>=1||d.score>=.8);
+  for(const [r,y] of d.bad)if(misspelt(r,y))addTricky(r,y,c);
+  if(d.exact&&!task.hint){logAdd('w');if(lvIdx!=null||mode==='level')c.wl=Math.min(3,Math.max(c.wl||0,({lcw:0,dict:1,back:2}[task.st])+1));
+    $('#ctrl').insertAdjacentHTML('beforeend',`<div class="fix good"><div class="diff">${d.html}</div></div>`);answerTask(true);return}
+  if(near){toast('Almost! Look at the red words');showFix(c,true,v,d.html);return}
+  answerTask(false,v,d.html)}
+let tricky={},trT;const saveTricky=()=>{clearTimeout(trT);trT=setTimeout(()=>Store.set('tricky',{w:tricky}),800)};
+function addTricky(r,y,c){const k=bare(r);if(k.length<3)return;const t=tricky[k]||{w:r.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g,''),n:0,box:0,due:0};
+  t.n++;t.box=0;t.due=0;t.s=c.en;t.tr=c.tr||'';if(y)t.y=y;tricky[k]=t;saveTricky()}
+const trickyDue=()=>Object.values(tricky).filter(t=>t.due<=Date.now());
+function drillBtns(){const n=trickyDue().length,all=Object.keys(tricky).length;
+  for(const id of ['#drillMap','#drillLib']){const b=$(id);if(!b)continue;b.hidden=!all;b.innerHTML=`✍️ Spelling drill${n?` <b>${n}</b>`:''}`}}
+/* spelling drill */
+let dq=[],dt=null,dOK=0,dN=0,dFrom='vMap';
+function startDrill(){dFrom=!$('#vMap').hidden?'vMap':'vMovies';mode='drill';cur=null;
+  const due=trickyDue().sort((a,b)=>b.n-a.n);dq=(due.length?due:Object.values(tricky).sort((a,b)=>a.box-b.box)).slice(0,12);dOK=0;dN=dq.length;
+  $('#pTitle').textContent='Spelling drill · My tricky words';show('vPlay');showErr('');nextDrill()}
+function nextDrill(){dt=dq.shift()||null;$('#pbar').style.width=(dN?Math.round(100*(dN-dq.length-(dt?1:0))/dN):0)+'%';$('#combo').textContent=`${dOK} right`;
+  if(!dt)return finishDrill();const rtl=LANGS[M?.lang]?.[1]?'rtl':'ltr';
+  const re=new RegExp(`\\b${dt.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i');
+  const sen=esc(dt.s||'').replace(new RegExp(`\\b${esc(dt.w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\b`,'i'),'<span class="gap">_____</span>');
+  $('#stage').innerHTML=`<div class="sortcard"><span class="chip l">Tricky word</span><span class="chip r">missed ${dt.n}×</span>
+    <div class="sen">${re.test(dt.s||'')?sen:'<span class="gap">_____</span>'}</div>${dt.tr?`<div class="tr small" dir="${rtl}">${esc(dt.tr)}</div>`:''}
+    ${tts?'<button class="play" id="play" aria-label="Hear the word"><svg width="34" height="34"><use href="#i-play"/></svg></button>':''}<div class="hint">Write the missing word${dt.y?`. Last time you wrote “${esc(dt.y)}”.`:''}</div></div>`;
+  $('#ctrl').innerHTML=`<div class="wrow"><input class="search" id="dIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="The missing word" aria-label="The missing word"><button class="btn mint" id="dGo">Check</button></div>`;
+  const sayW=()=>tts&&tts.speak(dt.w,{language:'en',rate:.8}).catch(()=>{});$('#play')&&($('#play').onclick=sayW);sayW();
+  const go=()=>{const v=$('#dIn').value.trim();if(!v)return;$('#dIn').disabled=true;$('#dGo').disabled=true;
+    const ok=bare(v)===bare(dt.w);
+    if(ok){dOK++;dt.box=Math.min(5,dt.box+1);dt.due=Date.now()+IV[dt.box]*DAY;if(dt.box>=4)delete tricky[bare(dt.w)];prof.xp+=2;toast('Spelled right! +2 XP');saveTricky();saveProf();renderBar();setTimeout(nextDrill,800)}
+    else{dt.box=0;dt.due=0;dt.y=v;dq.splice(Math.min(dq.length,3),0,dt);saveTricky();toast('Not yet',true);
+      $('#ctrl').insertAdjacentHTML('beforeend',`<div class="fix"><div class="you">You wrote: <s>${esc(v)}</s></div><div class="sen">${letterDiff(v,dt.w)}</div><p class="note">Look at the green letters, then write it again later.</p><button class="btn full sky" id="goOn">Continue</button></div>`);
+      $('#goOn').onclick=nextDrill;$('#goOn').focus()}};
+  $('#dGo').onclick=go;$('#dIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};setTimeout(()=>$('#dIn').focus(),50)}
+function letterDiff(v,w){const a=v.toLowerCase();let out='';for(let i=0;i<w.length;i++)out+=a[i]===w[i].toLowerCase()?esc(w[i]):`<b class="lt">${esc(w[i])}</b>`;return out}
+function finishDrill(){drillBtns();$('#ctrl').innerHTML='';$('#combo').textContent='';cur=null;
+  $('#stage').innerHTML=`<div class="win"><h2>Drill done!</h2><div class="reward"><div><b>${dOK}/${dN}</b><span>right first time</span></div><div><b>${Object.keys(tricky).length}</b><span>tricky words left</span></div><div><b>${trickyDue().length}</b><span>due now</span></div></div>
+    <p class="note">A word leaves your list after you spell it right on 4 different days.</p><div class="row" style="justify-content:center"><button class="btn ghost" id="toMap">Back</button></div></div>`;
+  $('#toMap').onclick=()=>{mode='level';if(dFrom==='vMap'&&M){show('vMap');renderMap()}else goLib()};confetti()}
+/* scene rewrite (dictogloss) */
+let sc=null;
+function sceneFor(n){const all=toLearn(P[n]||[]).filter(c=>c.learned);const k=Math.min(4,Math.max(2,prof.sceneN||2));
+  let L=all.filter(c=>words(c.en).length<=10);if(L.length<k)L=all;if(L.length<2)return null;const kk=Math.min(k,L.length);
+  const s=Math.floor(Math.random()*(L.length-kk+1));return L.slice(s,s+kk)}
+function startScene(n){const lines=sceneFor(n);if(!lines)return;partN=n;chapN=n;cards=P[n];mode='scene';cur=lines[0];
+  const ci=M.parts.findIndex(p=>p.n===n);sc={n,lines,plays:0,peek:!tts,hints:(prof.sceneN||2)<=2};
+  $('#pTitle').textContent=`Chapter ${ci+1} · Scene rewrite`;show('vPlay');showErr('');$('#pbar').style.width='0%';$('#combo').textContent='';renderScene()}
+function renderScene(){const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  $('#stage').innerHTML=`<div class="sortcard scene"><span class="chip l">Scene rewrite</span><span class="chip r">${sc.lines.length} lines</span>
+    ${tts?`<button class="play" id="play" aria-label="Play the scene"><svg width="34" height="34"><use href="#i-play"/></svg></button><div class="hint">First listen for the meaning, then for the words (${Math.min(sc.plays,2)}/2). Then rewrite it.</div>`:'<div class="hint">Read the scene twice, then hide it and rewrite it from memory.</div>'}
+    ${sc.peek?`<div class="lines">${sc.lines.map(c=>`<div>${esc(c.en)}</div>`).join('')}</div>`:''}
+    <div class="lines tr small" dir="${rtl}">${sc.lines.map(c=>`<div>${esc(c.tr||'')}</div>`).join('')}</div></div>`;
+  $('#ctrl').innerHTML=`<div class="row"><button class="btn full mint" id="scWrite">I'm ready to write</button></div><div class="row"><button class="link" id="scPeek">${sc.peek?'Hide the text':'Show the text'}</button></div>`;
+  $('#play')&&($('#play').onclick=()=>{sc.plays++;tts.speak(sc.lines.map(c=>({text:c.en,language:'en'}))).catch(()=>{});renderScene()});
+  $('#scPeek').onclick=()=>{sc.peek=!sc.peek;renderScene()};
+  $('#scWrite').onclick=sceneWrite}
+function sceneWrite(){const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  const keys=shuffle([...new Map(sc.lines.flatMap(c=>words(c.en)).map(w=>w.replace(/^[^A-Za-z0-9']+|[^A-Za-z0-9']+$/g,'')).filter(w=>bare(w).length>=4).map(w=>[bare(w),w])).values()]);
+  $('#stage').innerHTML=`<div class="sortcard scene"><span class="chip l">Scene rewrite</span><span class="chip r">${sc.lines.length} lines · from memory</span>
+    <div class="lines tr small" dir="${rtl}">${sc.lines.map(c=>`<div>${esc(c.tr||'')}</div>`).join('')}</div>
+    <div class="hint">Write the key words first, then fill in the small words. Small mistakes are fine.</div>
+    <div class="kbank" id="kbank" ${sc.hints?'':'hidden'}>${keys.map(w=>`<button class="tile" data-kw="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
+  $('#ctrl').innerHTML=`<textarea class="search wbox big" id="scIn" rows="5" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="The scene, from memory"></textarea>
+    <div class="row"><button class="link" id="scHint">${sc.hints?'Hide the word hints':'Show the word hints'}</button></div><div class="row"><button class="btn full mint" id="scGo">Check my scene</button></div>`;
+  const ta=$('#scIn');setTimeout(()=>ta.focus(),50);
+  $('#scHint').onclick=()=>{sc.hints=!sc.hints;$('#kbank').hidden=!sc.hints;$('#scHint').textContent=sc.hints?'Hide the word hints':'Show the word hints'};
+  $('#kbank').onclick=e=>{const w=e.target.closest('[data-kw]')?.dataset.kw;if(!w)return;const a=ta.selectionStart,v=ta.value,pre=v.slice(0,a),sp=pre&&!/\s$/.test(pre)?' ':'';
+    ta.value=pre+sp+w+' '+v.slice(ta.selectionEnd);ta.focus();const pos=(pre+sp+w+' ').length;ta.setSelectionRange(pos,pos);e.target.closest('[data-kw]').disabled=true};
+  $('#scGo').onclick=()=>{const v=$('#scIn').value;if(!v.trim())return;const d=wdiff(v,sc.lines.map(c=>c.en).join(' ')),pc=Math.round(100*d.score);
+    for(const [r,y] of d.bad)if(misspelt(r,y))addTricky(r,y,sc.lines.find(c=>words(c.en).includes(r))||sc.lines[0]);
+    M.scene=M.scene||{};M.scene[sc.n]=Math.max(M.scene[sc.n]||0,pc);Store.set('m-'+M.id,M);const xp=Math.round(pc/5)*(sc.hints?1:2);prof.xp+=xp;
+    const was=prof.sceneN||2;if(pc>=80&&!sc.hints)prof.sceneN=Math.min(4,was+1);else if(pc<40)prof.sceneN=Math.max(2,was-1);const lvMsg=prof.sceneN>was?`Level up! Next scenes have ${prof.sceneN} lines.`:prof.sceneN<was?`Next scenes will be shorter (${prof.sceneN} lines).`:pc>=80&&sc.hints?'Great! Try the next one without word hints to level up.':`Score 80% without hints to move up to ${Math.min(4,was+1)} lines.`;saveProf();renderBar();
+    $('#pbar').style.width='100%';
+    $('#stage').innerHTML=`<div class="win"><h2>${pc>=90?'Amazing memory!':pc>=60?'Good rewrite!':'Nice try!'}</h2>
+      <div class="reward"><div><b>${pc}%</b><span>words right</span></div><div><b>+${xp}</b><span>XP</span></div><div><b>${d.bad.filter(x=>misspelt(...x)).length}</b><span>new tricky words</span></div></div>
+      <div class="diff box">${d.html}</div><p><b>${lvMsg}</b></p><p class="note">Green = right, red = your spelling, then the correct word, gray = missing.</p></div>`;
+    $('#ctrl').innerHTML=`<div class="row" style="justify-content:center"><button class="btn sun" id="scAgain">Another scene</button><button class="btn ghost" id="toMap">Back to the map</button></div>`;
+    $('#scAgain').onclick=()=>startScene(sc.n);$('#toMap').onclick=leave;if(pc>=90)confetti()}}
+
+const render=()=>{if(mode!=='level')return;if(phase==='disc')renderDisc()};
+function finish(){
+  let st=0;
+  const unfinished=lvIdx!=null&&run.some(c=>!passed.has(c.id)&&!c.learned);
+  if(lvIdx!=null&&!unfinished){const n=run.length,m=missed.size;st=m===0?3:m<=Math.ceil(n/5)?2:1;for(const c of run)c.st=Math.max(c.st||0,st);save()}
+  countKnown();saveProf();renderBar();
+  const ch=chap(M.parts.find(p=>p.n===partN)),L=ch.lv,nx=lvIdx!=null?ch.lvAll.findIndex((x,j)=>j>lvIdx&&!lvDone(x.l)&&!ch.rounds[x.b].unsorted):-1,hasNext=nx>=0,sortMore=!hasNext&&ch.nextRound>=0,chapDone=ch.learnDone&&!ch.passed;
+  drawBar();$('#ctrl').innerHTML='';$('#combo').textContent='';
+  const title=unfinished?'Some cards were skipped':lvIdx==null?'Review done!':st===3?'Perfect level!':st===2?'Great job!':'Level complete!';
+  $('#stage').innerHTML=`<div class="win">${lvIdx!=null?`<div class="bigstars">${star(st>=1)}${star(st>=2,'s2')}${star(st>=3)}</div>`:''}
+    <h2>${title}</h2>
+    ${chapDone?'<p><b>You learned every new sentence in this chapter.</b> The chapter exam is open!</p>':st<3&&lvIdx!=null?'<p class="note">Play again with no mistakes to earn 3 stars.</p>':''}
+    <div class="reward"><div><b>+${gained}</b><span>XP earned</span></div><div><b>${dayCount()}/${prof.target}</b><span>today's goal</span></div><div><b>${bestCombo}</b><span>best combo</span></div></div>
+    ${goalHit?`<p><b>Daily goal reached! Your streak is ${prof.streak} ${prof.streak===1?'day':'days'}.</b></p>`:''}
+    <div class="row" style="justify-content:center">${chapDone?'<button class="btn mint" id="goExam">Take the exam</button>':hasNext?'<button class="btn mint" id="nextLv">Next level</button>':sortMore?'<button class="btn mint" id="goSort">Sort the next sentences</button>':''}${lvIdx!=null&&st<3?'<button class="btn sun" id="retry">Play again</button>':''}<button class="btn ghost" id="toMap">Back to the map</button></div></div>`;
+  $('#nextLv')&&($('#nextLv').onclick=()=>startRun(partN,nx));
+  $('#goSort')&&($('#goSort').onclick=()=>startFilter(partN));
+  $('#goExam')&&($('#goExam').onclick=()=>startExam(partN));
+  $('#retry')&&($('#retry').onclick=()=>startRun(partN,lvIdx));
+  $('#toMap').onclick=leave;
+  if(st>=2||chapDone||goalHit||lvIdx==null)confetti();
+}
+$('#editSave').onclick=()=>{cur.tr=$('#editTr').value.trim();cur.own=1;delete cur.trSrc;$('#editBox').hidden=true;editing=false;save();render()};
+$('#editCancel').onclick=()=>{$('#editBox').hidden=true;editing=false};
+function leave(){tts?.stop?.();if(mode==='phr'){mode='level';cur=null;return goPhrases()}if(mode==='filter'){pushInbox(partN);countKnown()}const wasDrill=mode==='drill';cur=null;mode='level';if(wasDrill&&(dFrom!=='vMap'||!M))return goLib();show('vMap');renderMap()}
+/* ---------- step 1: sort the chapter's sentences ---------- */
+let hist=[],fK=0,fU=0,fW=0;
+let fRound=0,fCards=[];
+function startFilter(n,b){partN=n;chapN=n;cards=P[n];mode='filter';const ci=M.parts.findIndex(p=>p.n===n),ch=chap(M.parts[ci]);
+  if(b==null||isNaN(b)||!ch.rounds[b]?.unsorted)b=Math.max(0,ch.nextRound);fRound=b;fCards=ch.rounds[b]?.cards||[];
+  queue=fCards.filter(c=>!sorted(c));hist=[];fK=0;fU=0;fW=0;cur=null;
+  $('#pTitle').textContent=`Chapter ${ci+1} · Sort round ${b+1} of ${ch.rounds.length}`;show('vPlay');syncToggles();showErr('');nextF()}
+function drawFBar(){const s=fCards.filter(sorted).length;$('#pbar').style.width=Math.round(100*s/(fCards.length||1))+'%';$('#combo').textContent=`${fCards.length-s} left`}
+function nextF(){do{cur=queue.shift()||null}while(cur&&sorted(cur));drawFBar();if(!cur)return finishFilter();renderF();if(opt.auto)say()}
+function renderF(){
+  $('#stage').innerHTML=`<div class="sortcard"><span class="chip l">${mmss(cur.t)}</span><span class="chip r">${fK} known · ${fW} to write · ${fU} to learn</span>
+    <div class="sen">${esc(cur.en)}</div><div class="hint">Do you understand this sentence?</div></div>`;
+  $('#ctrl').innerHTML=`<div class="trio"><button class="btn sun" id="fNo">I don't know it</button><button class="btn sky" id="fWr">I understand it,<br>but can't write it</button><button class="btn mint" id="fYes">I know it</button></div>
+    <div class="row">${tts?'<button class="btn ghost" id="hear">🔊 Hear it</button>':''}${hist.length?'<button class="link" id="fUndo">↶ Undo last</button>':''}</div>`;
+  $('#fNo').onclick=()=>sortCard('u');$('#fWr').onclick=()=>sortCard('w');$('#fYes').onclick=()=>sortCard('k');
+  $('#hear')&&($('#hear').onclick=say);$('#fUndo')&&($('#fUndo').onclick=undoF)}
+function sortCard(k){const c=cur;if(!c)return;hist.push([c,c.f]);
+  if(k===true||k==='k'){addBank(c);c.f='k';fK++;prof.xp+=1}else if(k==='w'){c.f='w';fW++}else{c.f='u';fU++}
+  if(hist.length%10===0)pushInbox(partN);
+  save();nextF()}
+function undoF(){const h=hist.pop();if(!h)return;const [c,pf]=h;
+  if(c.f==='k'){delBank(norm(c.en));fK--}else if(c.f==='w')fW--;else fU--;c.f=pf;if(cur)queue.unshift(cur);cur=c;save();drawFBar();renderF()}
+function finishFilter(){const i=chap(M.parts.find(p=>p.n===partN)),ci=M.parts.findIndex(p=>p.n===partN),r=i.rounds[fRound]||{cards:[],lv:[],known:0};
+  saveProf();countKnown();pushInbox(partN);renderBar();$('#ctrl').innerHTML='';$('#combo').textContent='';
+  const nw=r.write,nl=r.cards.length-r.known-nw,first=i.lvAll.findIndex(x=>x.b===fRound&&!lvDone(x.l)),more=i.nextRound>=0;
+  const allKnown=i.filterDone&&!i.L.length&&!i.W.length;
+  const main=first>=0?`<button class="btn mint" id="goLearn">${i.lvAll[first].w?'Write them now':'Learn them now'}</button>`
+    :more?'<button class="btn mint" id="goSort">Sort the next sentences</button>'
+    :i.learnDone&&!i.passed&&i.L.length?'<button class="btn mint" id="goExam2">Take the exam</button>'
+    :allKnown&&ci+1<M.parts.length?'<button class="btn mint" id="goNext">Next chapter</button>':'';
+  $('#stage').innerHTML=`<div class="win"><h2>${allKnown?'You know this whole chapter!':`Round ${fRound+1} sorted!`}</h2>
+    <div class="reward"><div><b>${r.known}</b><span>you already know</span></div><div><b>${nl}</b><span>to learn</span></div><div><b>${nw}</b><span>to write</span></div></div>
+    <p class="note">${nl+nw?(missingTrIn([...toLearn(r.cards),...toWrite(r.cards)])?`Ask Claude in your project chat: “translate ${esc(M.title)}”. Only the sentences you don't know get translated.`:'Your new sentences are translated and ready.'):allKnown?'No exam needed. The next chapter is open.':'Nothing new in this round. Keep going!'}</p>
+    <div class="row" style="justify-content:center">${main}${hist.length?'<button class="btn ghost" id="fUndo2">↶ Undo last</button>':''}<button class="btn ghost" id="toMap">Back to the map</button></div></div>`;
+  $('#goLearn')&&($('#goLearn').onclick=()=>startRun(partN,first));
+  $('#goSort')&&($('#goSort').onclick=()=>startFilter(partN));
+  $('#goExam2')&&($('#goExam2').onclick=()=>startExam(partN));
+  $('#goNext')&&($('#goNext').onclick=()=>{chapN=M.parts[ci+1].n;leave()});
+  $('#fUndo2')&&($('#fUndo2').onclick=()=>{cur=null;undoF()});
+  $('#toMap').onclick=leave;
+  if(allKnown)confetti();
+}
+const missingTrIn=L=>L.filter(c=>!c.tr).length;
+
+/* ---------- step 3: the chapter exam ---------- */
+let exQ=[],exI=0,exOK=0,exMiss=[],exLock=false;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startExam(n){partN=n;chapN=n;cards=P[n];mode='exam';const ci=M.parts.findIndex(p=>p.n===n),L=toLearn(cards);
+  const trPool=[...new Set(M.parts.flatMap(p=>(P[p.n]||[]).filter(c=>c.tr).map(c=>c.tr)))],enPool=[...new Set(cards.map(c=>c.en))];
+  if(L.some(c=>!c.tr)&&!tts){show('vPlay');$('#pTitle').textContent=`Chapter ${ci+1} · Exam`;$('#ctrl').innerHTML='';
+    $('#stage').innerHTML=`<div class="win"><h2>Almost ready</h2><p>${missingTrIn(L)} sentences still need a translation before the exam. Ask Claude in your project chat: “translate ${esc(M.title)}”.</p><button class="btn ghost" id="toMap">Back to the map</button></div>`;$('#toMap').onclick=leave;return}
+  const opts=(right,pool)=>shuffle([right,...shuffle(pool.filter(x=>x!==right)).slice(0,3)]);
+  exQ=shuffle(L).map(c=>{const listen=tts&&(!c.tr||trPool.length<4||Math.random()<.35);
+    return listen?{c,type:'listen',right:c.en,opts:opts(c.en,enPool)}:{c,type:'mean',right:c.tr,opts:opts(c.tr,trPool)}});
+  exI=0;exOK=0;exMiss=[];
+  $('#pTitle').textContent=`Chapter ${ci+1} · Exam`;show('vPlay');syncToggles();showErr('');nextQ()}
+function nextQ(){exLock=false;const q=exQ[exI];$('#pbar').style.width=Math.round(100*exI/exQ.length)+'%';$('#combo').textContent=`${exOK} correct`;
+  if(!q)return finishExam();cur=q.c;const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr';
+  $('#stage').innerHTML=`<div class="sortcard exam"><span class="chip l">Question ${exI+1} of ${exQ.length}</span><span class="chip r">Pass: 90%</span>
+    ${q.type==='listen'?`<button class="play" id="play" aria-label="Play the sentence"><svg width="34" height="34"><use href="#i-play"/></svg></button><div class="hint">Listen. Which sentence did you hear?</div>`
+      :`<div class="sen">${esc(q.c.en)}</div><div class="hint">What does it mean?</div>`}</div>`;
+  $('#ctrl').innerHTML=`<div class="choices">${q.opts.map((o,k)=>`<button class="opt" data-o="${k}" ${q.type==='mean'?`dir="${rtl}"`:''}><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+  $('#play')&&($('#play').onclick=say);if(q.type==='listen')say();
+  $("#ctrl").querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o))}
+function answer(k){if(exLock)return;exLock=true;const q=exQ[exI],ok=q.opts[k]===q.right,bs=$("#ctrl").querySelectorAll(".opt");
+  bs.forEach((b,j)=>{b.disabled=true;if(q.opts[j]===q.right)b.classList.add('right');else if(j===k)b.classList.add('wrong')});
+  if(ok){exOK++;toast(CHEERS[Math.floor(Math.random()*CHEERS.length)])}else{exMiss.push(q.c);toast('Not this time',true)}
+  setTimeout(()=>{exI++;nextQ()},ok?800:1600)}
+function finishExam(){const n=exQ.length,pc=n?Math.round(100*exOK/n):100,pass=pc>=90,ci=M.parts.findIndex(p=>p.n===partN);
+  for(const c of exMiss){c.learned=0;c.box=0;c.due=0;c.st=0}
+  if(pass){M.passed=[...new Set([...(M.passed||[]),partN])];prof.xp+=50}
+  save();countKnown();Store.set('m-'+M.id,M);saveProf();renderBar();$('#ctrl').innerHTML='';$('#combo').textContent='';
+  const hasNext=ci+1<M.parts.length;
+  $('#stage').innerHTML=`<div class="win">${pass?`<div class="bigstars">${star(true)}${star(true,'s2')}${star(true)}</div>`:''}
+    <h2>${pass?'Exam passed!':'Not quite yet'}</h2>
+    <div class="reward"><div><b>${pc}%</b><span>score</span></div><div><b>${exOK}/${n}</b><span>correct</span></div><div><b>${pass?'+50':'90%'}</b><span>${pass?'XP bonus':'needed to pass'}</span></div></div>
+    <p>${pass?`You understand Chapter ${ci+1}. <b>Watch ${mmss(M.parts[ci].from)} to ${mmss(M.parts[ci].to)} of the film without subtitles!</b>${hasNext?' Chapter '+(ci+2)+' is now open.':''}`
+      :`${exMiss.length===1?'The sentence you missed is':'The '+exMiss.length+' sentences you missed are'} back in your levels. Practise, then retake the exam.`}</p>
+    ${pass&&exMiss.length?`<p class="note">${exMiss.length===1?'The one you missed is':'The '+exMiss.length+' you missed are'} back in your levels for extra practice.</p>`:''}
+    <div class="row" style="justify-content:center">${pass?'<button class="btn sun" id="goWatch">Watch it now</button>':''}${pass&&hasNext?'<button class="btn mint" id="goNext">Go to Chapter '+(ci+2)+'</button>':''}${!pass?'<button class="btn mint" id="toMap2">Practise them</button>':''}<button class="btn ghost" id="toMap">Back to the map</button></div></div>`;
+  $('#goNext')&&($('#goNext').onclick=()=>{chapN=M.parts[ci+1].n;leave()});
+  $('#goWatch')&&($('#goWatch').onclick=()=>startWatch(partN));
+  $('#toMap2')&&($('#toMap2').onclick=leave);$('#toMap').onclick=leave;
+  if(pass)confetti()}
+
+/* ---------- daily log for the progress page ---------- */
+function logAdd(k,n=1){prof.log=prof.log||{};const d=today(),e=prof.log[d]=prof.log[d]||{};e[k]=(e[k]||0)+n;
+  prof.tot=prof.tot||{};prof.tot[k]=(prof.tot[k]||0)+n;const keys=Object.keys(prof.log).sort();while(keys.length>60)delete prof.log[keys.shift()]}
+
+/* ---------- phrase bank ---------- */
+let phrases={},phT;const savePhr=()=>{clearTimeout(phT);phT=setTimeout(()=>Store.set('phrases',{p:phrases}),800)};
+const phKey=s=>norm(s);
+function harvest(c,mv,quiet){if(!c||!Array.isArray(c.kw))return 0;let k=0;
+  for(const [ph,m] of c.kw){if(!ph||!m)continue;const key=phKey(ph);if(!key)continue;
+    const e=phrases[key]||(k++,{ph:String(ph),m:String(m),ex:[],box:0,due:0,n:0,at:Date.now()});
+    if(!e.ex.some(x=>x.en===c.en)){e.ex.push({en:c.en,tr:c.tr||'',mv:mv?.title||''});if(e.ex.length>4)e.ex.shift();
+      if(e.ex.length>1&&phrases[key]&&!quiet)setTimeout(()=>toast(`Seen before: “${e.ph}”`),900)}
+    phrases[key]=e}
+  savePhr();return k}
+const phMastered=()=>Object.values(phrases).filter(e=>e.box>=4).length;
+const phDue=()=>Object.values(phrases).filter(e=>e.box<4&&e.due<=Date.now());
+function phBtns(){const n=phDue().length,all=Object.keys(phrases).length;
+  for(const id of ['#phMap','#phLib']){const b=$(id);if(!b)continue;b.hidden=!all;b.innerHTML=`💬 My phrases${n?` <b>${n}</b>`:''}`}}
+let phFrom='vMovies';
+function goPhrases(){phFrom=!$('#vMap').hidden?'vMap':'vMovies';show('vPhr');renderPhr()}
+function renderPhr(){const q=norm($('#phQ').value||''),list=Object.entries(phrases).filter(([k,e])=>!q||k.includes(q)||norm(e.m).includes(q)).sort((a,b)=>b[1].at-a[1].at);
+  const due=phDue().length,rtl=LANGS[M?.lang||'ar']?.[1]?'rtl':'ltr';
+  $('#phN').textContent=`${Object.keys(phrases).length} phrases from your movies · ${phMastered()} mastered · ${due} to review now`;
+  $('#phGo').hidden=!due;$('#phGo').textContent=`Review ${due} phrase${due===1?'':'s'}`;
+  $('#phList').innerHTML=list.length?list.slice(0,300).map(([k,e])=>`<div class="phrow"><div><b>${esc(e.ph)}</b> <span class="lvl${e.box>=4?' ok':''}">${e.box>=4?'Mastered':e.box?`Step ${e.box} of 4`:'New'}</span>
+      <div class="pm" dir="${rtl}">${esc(e.m)}</div>${e.ex.map(x=>`<div class="pex">“${esc(x.en)}”${x.mv?` <span>· ${esc(x.mv)}</span>`:''}</div>`).join('')}</div></div>`).join('')
+    :'<div class="empty">No phrases yet. Key phrases are collected here when you learn sentences that have them. Ask Claude to translate a movie to get them.</div>'}
+$('#phQ').oninput=renderPhr;
+$('#phBack').onclick=()=>{if(phFrom==='vMap'&&M){show('vMap');renderMap()}else goLib()};
+let pq=[],pt=null,pOK=0,pN=0;
+function startPhr(){mode='phr';cur=null;const due=phDue().sort((a,b)=>a.box-b.box);pq=shuffle(due).slice(0,10);pOK=0;pN=pq.length;
+  $('#pTitle').textContent='Phrase review';show('vPlay');showErr('');nextPhr()}
+function nextPhr(){tLock=false;pt=pq.shift()||null;$('#pbar').style.width=(pN?Math.round(100*(pN-pq.length-(pt?1:0))/pN):0)+'%';$('#combo').textContent=`${pOK} right`;
+  if(!pt)return finishPhr();cur={en:pt.ph};const rtl=LANGS[M?.lang||'ar']?.[1]?'rtl':'ltr',all=Object.values(phrases).filter(e=>e!==pt);
+  const ex=pt.ex[Math.floor(Math.random()*pt.ex.length)]||{en:pt.ph};
+  const type=pt.box===0||all.length<2&&pt.box<2?'mean':pt.box===1&&all.length>=2?'fill':'write';pt.type=type;
+  const head=l=>`<span class="chip l">${l}</span><span class="chip r">${esc(ex.mv||'')}</span>`;
+  if(type==='mean'){const opts=shuffle([pt.m,...shuffle([...new Set(all.map(e=>e.m))].filter(m=>m!==pt.m)).slice(0,2)]);pt.opts=opts;pt.right=pt.m;
+    $('#stage').innerHTML=`<div class="sortcard">${head('Phrase · meaning')}<div class="sen">${esc(pt.ph)}</div><div class="pex">“${esc(ex.en)}”</div><div class="hint">What does it mean?</div></div>`;
+    $('#ctrl').innerHTML=`<div class="choices">${opts.map((o,k)=>`<button class="opt" data-o="${k}" dir="${rtl}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`}
+  else if(type==='fill'){const re=new RegExp(pt.ph.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),has=re.test(ex.en);
+    const opts=shuffle([pt.ph,...shuffle(all.map(e=>e.ph)).slice(0,2)]);pt.opts=opts;pt.right=pt.ph;
+    $('#stage').innerHTML=`<div class="sortcard">${head('Phrase · fill the line')}<div class="sen">${has?esc(ex.en.replace(re,'\u0000')).replace('\u0000','<span class="gap">_____</span>'):'<span class="gap">_____</span>'}</div>
+      ${ex.tr?`<div class="tr small" dir="${rtl}">${esc(ex.tr)}</div>`:''}<div class="hint">Which phrase fits?</div></div>`;
+    $('#ctrl').innerHTML=`<div class="choices">${opts.map((o,k)=>`<button class="opt" data-o="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>`}
+  else{pt.right=pt.ph;
+    $('#stage').innerHTML=`<div class="sortcard">${head('Phrase · write it')}<div class="tr" dir="${rtl}">${esc(pt.m)}</div>${ex.tr?`<div class="pex" dir="${rtl}">${esc(ex.tr)}</div>`:''}<div class="hint">Write the English phrase</div></div>`;
+    $('#ctrl').innerHTML=`<div class="wrow"><input class="search" id="pIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="The phrase in English" aria-label="The phrase in English"><button class="btn mint" id="pGo">Check</button></div>`;
+    const go=()=>{const v=$('#pIn').value;if(!v.trim()||tLock)return;$('#pIn').disabled=true;$('#pGo').disabled=true;
+      const r=closeTo(v,pt.ph);if(r<2){const d=wdiff(v,pt.ph);for(const [rr,y] of d.bad)if(misspelt(rr,y))addTricky(rr,y,{en:ex.en,tr:ex.tr})}phAnswer(r===2,v)};
+    $('#pGo').onclick=go;$('#pIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};setTimeout(()=>$('#pIn').focus(),50)}
+  $('#ctrl').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(tLock)return;const k=+b.dataset.o;
+    $('#ctrl').querySelectorAll('.opt').forEach((x,j)=>{x.disabled=true;if(pt.opts[j]===pt.right)x.classList.add('right');else if(j===k)x.classList.add('wrong')});phAnswer(pt.opts[k]===pt.right)})}
+function phAnswer(ok,typed){tLock=true;const e=pt;
+  if(ok){pOK++;e.box=Math.min(4,e.box+1);e.due=Date.now()+IV[e.box]*DAY;e.n++;prof.xp+=2;logAdd('p');if(e.box===4){logAdd('pm');toast(`Phrase mastered! “${e.ph}”`)}else toast('Right! +2 XP');
+    savePhr();saveProf();renderBar();setTimeout(nextPhr,900);return}
+  e.box=0;e.due=0;pq.splice(Math.min(pq.length,3),0,e);savePhr();toast('Not yet',true);const rtl=LANGS[M?.lang||'ar']?.[1]?'rtl':'ltr';
+  $('#ctrl').insertAdjacentHTML('beforeend',`<div class="fix">${typed?`<div class="diff">${wdiff(typed,e.ph).html}</div>`:''}<div class="sen">${esc(e.ph)}</div><div class="tr small" dir="${rtl}">${esc(e.m)}</div><button class="btn full sky" id="goOn">Continue</button></div>`);
+  $('#goOn').onclick=nextPhr;$('#goOn').focus()}
+function finishPhr(){phBtns();$('#ctrl').innerHTML='';$('#combo').textContent='';cur=null;
+  $('#stage').innerHTML=`<div class="win"><h2>Phrases done!</h2><div class="reward"><div><b>${pOK}</b><span>right answers</span></div><div><b>${phMastered()}</b><span>phrases mastered</span></div><div><b>${phDue().length}</b><span>still due</span></div></div>
+    <p class="note">Each phrase comes back after 1, 3, 7 and 16 days. After 4 right answers it is mastered.</p><div class="row" style="justify-content:center"><button class="btn ghost" id="toMap">Back</button></div></div>`;
+  $('#toMap').onclick=()=>{mode='level';goPhrases()};confetti()}
+$('#phGo').onclick=startPhr;
+
+/* ---------- watch it + my notes ---------- */
+function startWatch(n){const ci=M.parts.findIndex(p=>p.n===n),p=M.parts[ci];partN=n;chapN=n;mode='watch';cur=null;
+  const w=(M.watch||{})[n]||{};let pc=w.pc??50,subs=w.subs||false;
+  $('#pTitle').textContent=`Chapter ${ci+1} · Watch it`;show('vPlay');showErr('');$('#pbar').style.width='100%';$('#combo').textContent='';
+  const draw=()=>{const low=pc<70;
+    $('#stage').innerHTML=`<div class="sortcard watch"><span class="chip l">Watch it</span><span class="chip r">${w.at?'Last time '+w.pc+'%':'First time'}</span>
+      <div class="wtime">${mmss(p.from)} <span>to</span> ${mmss(p.to)}</div>
+      <div class="hint">Open the film, go to ${mmss(p.from)} and watch until ${mmss(p.to)} <b>without subtitles</b>.</div></div>`;
+    $('#ctrl').innerHTML=`<div class="pron"><div class="ptitle">How much did you understand? <span id="wPcV">${pc}%</span></div>
+        <input type="range" id="wPc" min="0" max="100" step="5" value="${pc}" aria-label="How much you understood, in percent">
+        <label class="wsub"><input type="checkbox" id="wSubs" ${subs?'checked':''}> I watched it once with English subtitles first</label>
+        <p class="note">${low?'Under 70%? Watch it once with English subtitles, then again without. It is normal to need two tries.':'70% or more means you can follow this part. Well done!'}</p></div>
+      ${noteBox(n)}
+      <div class="row"><button class="btn full mint" id="wSave">Save</button></div>`;
+    $('#wPc').oninput=e=>{pc=+e.target.value;$('#wPcV').textContent=pc+'%';$('#ctrl .pron .note').textContent=pc<70?'Under 70%? Watch it once with English subtitles, then again without. It is normal to need two tries.':'70% or more means you can follow this part. Well done!'};
+    $('#wSubs').onchange=e=>subs=e.target.checked;bindNote(n);
+    $('#wSave').onclick=()=>{const first=!w.at;M.watch=M.watch||{};const prev=w.pc||0;M.watch[n]={pc,subs,at:Date.now(),best:Math.max(w.best||0,pc)};
+      if(first){prof.xp+=20;logAdd('wm',Math.round((p.to-p.from)/60))}saveProf();Store.set('m-'+M.id,M);renderBar();
+      toast(first?'Watched! +20 XP':pc>prev?`Up from ${prev}%!`:'Saved');if(pc>=70)confetti();leave()}};
+  draw()}
+function noteBox(n,id='nIn'){const t=(M.notes||{})[n]||'';return `<div class="notes"><div class="ptitle">📝 My notes <span id="${id}S"></span></div>
+  <textarea class="search nbox" id="${id}" rows="4" placeholder="Words you heard, what happened, questions… only you can see this." aria-label="My notes for this chapter">${esc(t)}</textarea></div>`}
+let nT;function bindNote(n,id='nIn'){const ta=$('#'+id),st=$('#'+id+'S');if(!ta)return;ta.oninput=()=>{if(st)st.textContent='Saving…';clearTimeout(nT);nT=setTimeout(()=>{M.notes=M.notes||{};M.notes[n]=ta.value.slice(0,20000);Store.set('m-'+M.id,M);if(st)st.textContent='Saved'},700)}}
+
+/* ---------- progress page ---------- */
+async function goProgress(){show('vProg');$('#progBody').innerHTML='<div class="wait"><div class="spin"></div>Loading…</div>';
+  let mv=[];try{mv=(await Store.movies()).filter(m=>!gone.has(m.id))}catch(e){}
+  const T=prof.tot||{},days=[...Array(7)].map((_,i)=>today(new Date(Date.now()-(6-i)*DAY))),L=prof.log||{};
+  const val=d=>{const e=L[d]||{};return (e.l||0)+(e.w||0)+(e.p||0)},max=Math.max(1,...days.map(val));
+  let mins=0,watched=0;for(const m of mv)for(const p of m.parts){const w=(m.watch||{})[p.n];if(w&&w.pc>=70){mins+=(p.to-p.from)/60;watched++}}
+  const wk=days.reduce((a,d)=>a+val(d),0);
+  $('#progBody').innerHTML=`<div class="stats">
+      <div><b>${Object.keys(bank).length}</b><span>sentences you know</span></div>
+      <div><b>${T.l||0}</b><span>sentences learned in levels</span></div>
+      <div><b>${T.w||0}</b><span>sentences written perfectly</span></div>
+      <div><b>${phMastered()}<small>/${Object.keys(phrases).length}</small></b><span>phrases mastered</span></div>
+      <div><b>${Math.round(mins)}</b><span>minutes of film you can follow without subtitles</span></div>
+      <div><b>${Object.keys(tricky).length}</b><span>tricky words to practise</span></div>
+      <div><b>${streak()}</b><span>day streak${prof.best?` · best ${prof.best}`:''}</span></div>
+      <div><b>${prof.xp}</b><span>XP in total</span></div></div>
+    <h3 class="sec">This week <span class="note">${wk} things practised</span></h3>
+    <div class="week" role="img" aria-label="Practice in the last 7 days: ${days.map(d=>val(d)).join(', ')}">${days.map(d=>{const v=val(d),e=L[d]||{};return `<div class="wd"><span class="wv">${v||''}</span><i style="height:${Math.round(100*v/max)}%" title="${e.l||0} learned, ${e.w||0} written, ${e.p||0} phrases"></i><span class="wl">${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short'})}</span></div>`}).join('')}</div>
+    <p class="note">Each bar counts sentences learned, sentences written perfectly and phrase answers that day.</p>
+    <h3 class="sec">Your movies</h3>
+    ${mv.length?mv.map(m=>{const pc=Math.round(100*(m.known||0)/m.total),ps=(m.passed||[]).length,ws=Object.values(m.watch||{}).filter(w=>w.pc>=70).length;
+      return `<div class="pmv"><div><b>${esc(m.title)}</b><span class="note">${ps} of ${m.parts.length} exams passed · ${ws} chapters watched without subtitles</span></div><div class="bar"><i style="width:${pc}%"></i></div><span class="pc">${pc}%</span></div>`}).join(''):'<div class="empty">No movies yet.</div>'}`}
+$('#progBack').onclick=goLib;
+
+/* ---------- my known sentences ---------- */
+function goBank(){show('vBank');renderBank()}
+function renderBank(){const q=norm($('#bankQ').value||''),keys=Object.keys(bank).filter(k=>!q||k.includes(q)).sort();
+  $('#bankN').textContent=`${Object.keys(bank).length} sentences you marked as known, in all movies. Undo one and it comes back in the sort step.`;
+  $('#bankList').innerHTML=keys.length?keys.slice(0,300).map(k=>`<div class="brow"><span>${esc(bank[k])}</span><button class="btn ghost" data-undo="${esc(k)}">Undo</button></div>`).join('')+(keys.length>300?`<p class="note">Showing 300 of ${keys.length}. Search to find others.</p>`:'')
+    :'<div class="empty">Nothing here yet. Sentences you mark “I know it” appear here.</div>'}
+$('#bankQ').oninput=renderBank;
+$('#bankList').onclick=e=>{const k=e.target.dataset.undo;if(k==null)return;delBank(k);renderBank();toast('Moved back to sorting')};
+$('#toBank').onclick=goBank;$('#drillMap').onclick=$('#drillLib').onclick=startDrill;$('#phMap').onclick=$('#phLib').onclick=goPhrases;$('#toProg').onclick=goProgress;$('#bankBack').onclick=goLib;
+
+$('#leave').onclick=leave;
+document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
+  if(mode==='scene'||mode==='drill'||mode==='phr'||mode==='watch')return;
+  if(mode==='filter'){if(e.key==='1')sortCard('u');else if(e.key==='2')sortCard('w');else if(e.key==='3')sortCard('k');else if(e.key==='z'||e.key==='Backspace')undoF();return}
+  if(mode==='exam'){const k=+e.key;if(k>=1&&k<=4&&$('#ctrl .opt[data-o="'+(k-1)+'"]'))answer(k-1);return}
+  if(phase==='disc'){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!dFlip)$('#card')?.click();else $('#gotIt')?.click()}return}
+  if($('#goOn')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('#goOn').click();return}
+  const k=+e.key;if(k>=1&&k<=3&&$('#ctrl .opt[data-o="'+(k-1)+'"]:not(:disabled)'))pickOpt(k-1)});
+
+const DEMO=`1
+00:00:12,000 --> 00:00:14,500
+- Is this seat taken?
+- Go ahead, it's all yours.
+
+2
+00:00:16,200 --> 00:00:19,800
+I've been waiting for this bus
+for almost an hour.
+
+3
+00:00:20,400 --> 00:00:23,000
+Tell me about it. It's always late on Fridays.
+
+4
+00:03:41,000 --> 00:03:44,200
+So what brings you out this late?
+
+5
+00:03:45,000 --> 00:03:48,500
+I just got off work. I'm beat.
+
+6
+00:03:49,100 --> 00:03:52,700
+- You look like you could use some coffee.
+- I could use a whole pot.
+
+7
+00:09:10,000 --> 00:09:13,600
+Hold on. Didn't we go to the same school?
+
+8
+00:09:14,200 --> 00:09:17,000
+No way! You're Sam's little brother!
+
+9
+00:09:17,800 --> 00:09:21,300
+Guilty as charged. Small world, huh?
+
+10
+00:22:05,000 --> 00:22:08,400
+[BUS BRAKES SQUEAL]
+This is my stop. It was nice catching up.
+
+11
+00:22:09,000 --> 00:22:12,000
+Wait! Can I get your number?
+
+12
+00:22:12,600 --> 00:22:15,200
+Sure. Do you have something to write with?
+
+13
+00:22:16,000 --> 00:22:19,400
+Never mind, I'll just put it in my phone.
+
+14
+00:41:30,000 --> 00:41:33,800
+I can't believe you actually called.
+
+15
+00:41:34,500 --> 00:41:38,000
+I figured, why not?
+Life's too short, right?
+
+16
+00:41:38,800 --> 00:41:42,000
+- You're not wrong.
+- So, same bus next Friday?
+
+17
+00:41:42,600 --> 00:41:45,000
+It's a deal. Don't be late!`;
+
+
+Store.init().then(async()=>{try{Object.assign(prof,await Store.get('profile')||{})}catch(e){}
+  try{bank=(await Store.get('bank'))?.s||{}}catch(e){}
+  try{tricky=(await Store.get('tricky'))?.w||{}}catch(e){}drillBtns();
+  try{phrases=(await Store.get('phrases'))?.p||{}}catch(e){}phBtns();
+  $('#storeNote').textContent=Store.col?'Saved to your account, so your levels and XP follow you on every device where you open this page.':'Saved in this browser only.';
+  renderBar();try{const n=(await Store.movies()).length;if(n)$('#toMovies').textContent=`My movies (${n})`}catch(e){}});
+}
+</script>
+</body>
+</html>
