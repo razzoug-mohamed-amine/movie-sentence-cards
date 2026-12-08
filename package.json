@@ -1,0 +1,9 @@
+{
+  "name": "movie-sentence-cards",
+  "version": "1.0.0",
+  "description": "Learn English from movie subtitles: flashcard game with a small self-hosted backend",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js" }
+}

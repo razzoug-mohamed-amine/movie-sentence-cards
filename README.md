@@ -13,12 +13,73 @@ Upload a film's English subtitle file (.srt or .vtt). The app splits it into cha
 - **Phrase bank**, **My progress** page (XP, streak, 7-day chart), private chapter notes.
 - **Free translations**: add a subtitle file in your language (matched by time, with automatic time-shift fix), paste the answer of any AI using the built-in prompt (with notes and key phrases), or use Chrome's built-in translator.
 
-## Tech
+## How it's built
 
-One file, `index.html`: plain HTML, CSS and JavaScript, no framework and no build step.
+| Part | What |
+|---|---|
+| Front end | `index.html`: plain HTML, CSS and JavaScript, no framework and no build step |
+| Back end | `server.js`: Node.js 22+, no npm packages (`node:http`, `node:sqlite`, `node:crypto`) |
+| Database | SQLite, one file: `DATA_DIR/app.db` |
+| Login | username + password (hashed with scrypt), session cookie (HttpOnly), 10 failed tries per IP per 15 min |
+| Voice | the browser's built-in voice (Speech Synthesis); Claude's voice when opened inside Claude |
+| Translations | subtitle file in your language, "Copy the AI prompt" + paste, Chrome's translator, Google Translate link |
 
-It was made as a Claude artifact. Inside Claude it uses Claude's hosted database (per-user progress), text-to-speech and Claude translations. Opened anywhere else, it falls back to the browser's localStorage: progress stays on that device, and the voice and Claude translations are off.
+The same `index.html` runs in three places and picks its storage by itself:
+1. **Inside Claude** (as a Claude artifact): Claude's hosted database, voice and translations.
+2. **On your server** (`server.js`): your SQLite database, with login.
+3. **Opened as a plain file** or on a static host: the browser's localStorage (this device only).
+
+### Database
+
+```
+users    (id, username, pass, created)
+sessions (token_hash, user_id, expires)
+docs     (user_id, key, value JSON, updated)
+```
+
+Each user's progress is a set of JSON documents in `docs`:
+
+| key | holds |
+|---|---|
+| `m-<movie>` | movie: title, chapters, passed exams, watch scores, notes |
+| `p-<movie>-<n>` | the cards of chapter n: sentence, translation, sort answer, learned, review dates, writing level |
+| `bank` | My known sentences (shared by all movies) |
+| `phrases` | My phrases |
+| `tricky` | tricky words for the spelling drill |
+| `profile` | XP, streak, daily goal, daily log |
+
+### API
+
+`GET /api/me`, `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/movies`, `GET|PUT|DELETE /api/doc/<key>`, `GET /health`.
+
+## Deploy on Hostinger with Coolify
+
+1. In Coolify: **+ New → Application → Private repository (with GitHub App)**, pick `movie-sentence-cards`, branch `main`.
+2. **Build pack: Dockerfile.** Port: **3000**.
+3. **Storage → Add volume:** destination path **`/data`**. This is where the database and backups live; without it, a redeploy wipes your progress.
+4. **Domain:** set yours, for example `https://cards.yourdomain.com` (Coolify gets the HTTPS certificate).
+5. **Deploy.** Open the domain and **create your account**. The first account can always be created; after that, sign-up is closed.
+6. Optional environment variables:
+   - `ALLOW_SIGNUP=true` lets other people create accounts.
+   - `BACKUP_DAYS=7` is how many daily backups to keep.
+
+To update later: push to `main` and press **Redeploy** (or turn on auto-deploy).
+
+## Backups and moving to another host
+
+- **Daily backup:** the server writes `/data/backups/app-YYYY-MM-DD.db` once a day and keeps the last 7. Coolify can also back up the `/data` volume to S3.
+- **Export / Import:** on *My movies*, **Export my progress** downloads one `.json` with everything (movies, cards, known sentences, phrases, tricky words, XP). On any other copy of the app (another server, Claude, or this browser) log in and press **Import progress**.
+- **Copy the database:** copy `/data/app.db` to the new server's `/data`. Accounts come with it.
+
+## Run it on your computer
+
+```
+node server.js            # Node 22.13 or newer
+# open http://localhost:3000
+```
+
+Data goes to `./data` (set `DATA_DIR` to change it).
 
 ## Try it
 
-Open `index.html` in a browser and upload `test/office-10.srt` (10 lines) or `test/office-test.srt` (72 lines).
+Upload `test/office-10.srt` (10 lines) or `test/office-test.srt` (72 lines).

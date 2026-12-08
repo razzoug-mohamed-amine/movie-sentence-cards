@@ -211,6 +211,8 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
 #phMap,#phLib,#toProg{min-height:40px;font-size:15px;padding:4px 14px}#phMap{margin-inline-start:10px}
 .drop2{display:grid;gap:2px;text-align:center;margin-top:10px;padding:12px;border:2px dashed var(--line);border-radius:16px;cursor:pointer;background:light-dark(#fff,#1d1a23)}.drop2 b{font:600 16px Fredoka,sans-serif;color:var(--sky2)}.drop2.has{border-style:solid;border-color:var(--mint)}.drop2.has b{color:var(--mint2)}
 .aibtn{margin-top:8px;width:100%}#trStatus textarea{width:100%;font:15px/1.4 Nunito,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#1d1a23);color:inherit}
+.login{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--bg)}.login[hidden]{display:none}
+.lcard{width:min(420px,100%);display:grid;gap:12px;padding:26px;border-radius:22px;background:var(--card);border:2px solid var(--line)}.lcard h2{margin:0}.lcard .brand{font:600 18px Fredoka,sans-serif;color:var(--red)}
 .trn{grid-column:1/-1;font-weight:800;margin-top:6px}.src{font-size:12px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:10px;padding:1px 8px}
 .lv:has(.bubble){margin-top:26px}
 .pron{display:grid;gap:8px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
@@ -321,6 +323,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
   <div class="mhead"><h2>My movies</h2><div class="row" style="margin:0"><button class="btn ghost" id="toProg">📈 My progress</button><button class="btn ghost" id="phLib" hidden></button><button class="btn sun" id="drillLib" hidden></button><button class="btn sky" id="toBank">My known sentences</button><button class="btn ghost" id="delAll" hidden>Delete all</button><button class="btn mint" id="toUpload">+ Add a movie</button></div></div>
   <div class="err" id="delAllAsk" hidden>Delete all your movies and their progress? Your XP and streak stay. <div class="row" style="margin-top:8px"><button class="btn" id="delAllYes">Delete all</button><button class="btn ghost" id="delAllNo">Keep them</button></div></div>
   <p class="note" id="storeNote"></p>
+  <div class="row" style="margin:4px 0 10px"><button class="btn ghost" id="expBtn">⬇ Export my progress</button><button class="btn ghost" id="impBtn">⬆ Import progress</button><button class="link" id="outBtn" hidden>Log out</button><input type="file" id="impIn" accept=".json,application/json" hidden></div>
   <p class="note" id="libMsg" hidden></p>
   <div class="list" id="movies"></div>
 </div></section>
@@ -362,6 +365,11 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
   <div id="progBody"></div>
 </div></section>
 <div class="toast" id="toast"></div>
+<div class="login" id="login" hidden><form class="lcard" id="lForm"><div class="brand">🎬 Movie Cards</div><h2 id="lTitle">Log in</h2><p class="note" id="lNote"></p>
+  <label class="f">Username<input id="lUser" autocomplete="username" required minlength="3" maxlength="32"></label>
+  <label class="f">Password<input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+  <div class="err" id="lErr" hidden></div>
+  <div class="row"><button class="btn" id="lGo">Log in</button><button type="button" class="link" id="lSwap" hidden></button></div></form></div>
 
 <script>
 {
@@ -377,19 +385,41 @@ const yesterday=()=>today(new Date(Date.now()-DAY));
 const starTxt=n=>'★'.repeat(n)+`<span class="off">${'★'.repeat(3-n)}</span>`;
 $('#lang').innerHTML=Object.entries(LANGS).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
 
-/* ---------- storage: your private space in claude.ai, or this browser ---------- */
-const Store={col:null,q:{},
+/* ---------- storage: your private space in claude.ai, your own server (server.js), or this browser ---------- */
+const Store={col:null,q:{},api:false,user:'',
+  async call(method,path,body){const r=await fetch('api/'+path,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+    if(r.status===401){loginBox(false,true);throw Object.assign(new Error('Please log in again.'),{code:'login'})}
+    if(r.status===404&&method==='GET')return null;
+    if(!r.ok)throw Object.assign(new Error('Server error '+r.status),{code:r.status===413?'quota_exceeded':'http'});return r.json()},
   local(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('msc:'+k)||'null');if(v===null)localStorage.removeItem('msc:'+k);else localStorage.setItem('msc:'+k,JSON.stringify(v))}catch(e){return null}},
-  async init(){try{const [db,u]=await Promise.all([use('db'),use('user')]);const id=u&&await u.id();this.db=db;if(db&&id)this.col=db.collection('data/users/'+id)}catch(e){}},
-  async get(k){if(this.col){const s=await this.col.doc(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}return this.local(k)},
+  async init(){try{const [db,u]=await Promise.all([use('db'),use('user')]);const id=u&&await u.id();this.db=db;if(db&&id)this.col=db.collection('data/users/'+id)}catch(e){}
+    if(this.col||location.protocol==='file:')return;
+    try{const r=await fetch('api/me',{credentials:'same-origin'});const j=await r.json().catch(()=>null);
+      if(j&&r.ok&&j.user){this.api=true;this.user=j.user}
+      else if(j&&r.status===401&&j.error==='login'){this.api=true;this.user=await loginBox(j.signup)}}catch(e){}},
+  async get(k){if(this.api)return this.call('GET','doc/'+encodeURIComponent(k));if(this.col){const s=await this.col.doc(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}return this.local(k)},
   set(k,v){const body=JSON.parse(JSON.stringify(v));const p=(this.q[k]||Promise.resolve()).then(async()=>{
+      if(this.api)return this.call('PUT','doc/'+encodeURIComponent(k),body);
       if(this.col)return this.col.doc(k).set(body);
       this.local(k,body);if(k.startsWith('m-')){const ix=this.local('index')||[];if(!ix.includes(k)){ix.push(k);this.local('index',ix)}}
-    }).catch(e=>showErr(e?.code==='quota_exceeded'?'Storage is full. Delete a movie to make room.':'Could not save your progress just now.'));
+    }).catch(e=>e?.code==='login'?0:showErr(e?.code==='quota_exceeded'?'Storage is full. Delete a movie to make room.':'Could not save your progress just now.'));
     return this.q[k]=p},
-  async del(k){if(this.col)return this.col.doc(k).delete();this.local(k,null);this.local('index',(this.local('index')||[]).filter(x=>x!==k))},
-  async movies(){if(this.col){const q=await this.col.where('kind','==','movie').get();return q.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}return(this.local('index')||[]).map(k=>this.local(k)).filter(Boolean)}
+  async del(k){if(this.api)return this.call('DELETE','doc/'+encodeURIComponent(k));if(this.col)return this.col.doc(k).delete();this.local(k,null);this.local('index',(this.local('index')||[]).filter(x=>x!==k))},
+  async movies(){if(this.api)return this.call('GET','movies');if(this.col){const q=await this.col.where('kind','==','movie').get();return q.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}return(this.local('index')||[]).map(k=>this.local(k)).filter(Boolean)}
 };
+function loginBox(signup,again){const box=$('#login');if(again&&!box.hidden)return;
+  return new Promise(done=>{box.hidden=false;let make=false;
+    const set=()=>{$('#lTitle').textContent=make?'Create your account':'Log in';$('#lGo').textContent=make?'Create account':'Log in';
+      $('#lNote').textContent=again?'Your session ended. Log in again to keep saving.':make?'This is your own server. Your movies and progress are saved on it, so every device where you log in sees the same progress.':'Log in to see your movies and progress.';
+      $('#lSwap').hidden=!signup;$('#lSwap').textContent=make?'I already have an account':'Create an account';$('#lPass').autocomplete=make?'new-password':'current-password'};
+    make=!!signup&&!again;set();$('#lUser').focus();
+    $('#lSwap').onclick=()=>{make=!make;set()};
+    $('#lForm').onsubmit=async e=>{e.preventDefault();const err=$('#lErr');err.hidden=true;$('#lGo').disabled=true;
+      try{const r=await fetch(make?'api/register':'api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#lUser').value.trim(),password:$('#lPass').value})});
+        const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not log in.');
+        $('#lPass').value='';if(again)return location.reload();box.hidden=true;done(j.user)}
+      catch(x){err.textContent=x.message;err.hidden=false}finally{$('#lGo').disabled=false}}})}
+async function logout(){try{await fetch('api/logout',{method:'POST',credentials:'same-origin'})}catch(e){}location.reload()}
 function showErr(m){const id=!$('#vPlay').hidden?'#pErr':!$('#vMap').hidden?'#mErr':'#libErr';const el=$(id);el.textContent=m;el.hidden=!m}
 
 /* ---------- player profile: XP, streak, daily goal ---------- */
@@ -531,6 +561,7 @@ async function openMovie(m){trNote=pendNote;pendNote='';M=m;P={};chapN=null;show
   $('#mMeta').textContent=`${m.total} sentences · ${m.parts.length} chapters of ${m.len} minutes · translations in ${LANGS[m.lang]?.[0]||m.lang}`;
   $('#chapters').innerHTML='<div class="wait"><div class="spin"></div>Loading your map…</div>';
   for(const p of m.parts){try{P[p.n]=(await Store.get(`p-${m.id}-${p.n}`))?.cards||[]}catch(e){P[p.n]=[]}migrate(P[p.n]);for(const c of P[p.n])if(c.learned&&c.kw)harvest(c,m,true)}
+  if(bankPassed(m))saveBank();
   renderMap();watchTranslations();
 }
 /* ---------- translation inbox: Claude translates whole chapters on request ---------- */
@@ -661,15 +692,38 @@ function watchTranslations(){unsubs.forEach(u=>u());unsubs=[];renderTr();if(!Sto
         if(!had.exists)await ib.set({movie:mv.id,title:mv.title,lang:LANGS[mv.lang]?.[0]||mv.lang,chapter:mv.parts.indexOf(p)+1,from:p.from,to:p.to,created:Date.now(),lines})}catch(e){}
     },()=>{}))}catch(e){}}
 }
+/* ---------- export / import: one .json file with all your progress, to move to another host or keep a backup ---------- */
+async function exportAll(){const b=$('#expBtn');b.disabled=true;b.textContent='Preparing…';
+  try{await Promise.all(Object.values(Store.q));
+    const out={app:'movie-sentence-cards',v:1,at:new Date().toISOString(),docs:{profile:prof,bank:{s:bank},tricky:{w:tricky},phrases:{p:phrases}}};
+    for(const m of await Store.movies()){out.docs['m-'+m.id]=m;for(const p of m.parts){const v=await Store.get(`p-${m.id}-${p.n}`);if(v)out.docs[`p-${m.id}-${p.n}`]=v}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download=`movie-cards-progress-${today()}.json`;
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);libNote('Exported. Keep the file somewhere safe.')}
+  catch(e){showErr('Could not export: '+(e.message||e))}finally{b.disabled=false;b.textContent='⬇ Export my progress'}}
+async function importAll(f){const b=$('#impBtn');
+  try{const j=JSON.parse(await f.text());if(j?.app!=='movie-sentence-cards'||!j.docs)throw new Error('This is not a Movie Cards progress file.');
+    b.disabled=true;b.textContent='Importing…';const d=j.docs;let n=0;
+    if(d.bank?.s)Object.assign(bank,d.bank.s);if(d.tricky?.w)tricky={...d.tricky.w,...tricky};if(d.phrases?.p)phrases={...d.phrases.p,...phrases};
+    if(d.profile&&(d.profile.xp||0)>=(prof.xp||0))Object.assign(prof,d.profile);
+    await Promise.all([Store.set('bank',{s:bank}),Store.set('tricky',{w:tricky}),Store.set('phrases',{p:phrases}),Store.set('profile',prof)]);
+    for(const [k,v] of Object.entries(d))if(/^p-[\w.-]+$/.test(k))await Store.set(k,v);
+    for(const [k,v] of Object.entries(d))if(/^m-[\w.-]+$/.test(k)&&v?.parts){await Store.set(k,v);gone.delete(v.id);n++}
+    drillBtns();phBtns();renderBar();await goLib();libNote(`Imported ${n} ${n===1?'movie':'movies'}, your known sentences, phrases and tricky words.`)}
+  catch(e){showErr('Could not import: '+(e.message||e))}finally{b.disabled=false;b.textContent='⬆ Import progress'}}
+function libNote(t){const el=$('#libMsg');el.textContent=t;el.hidden=false}
 /* ---------- known-sentence bank, shared by every movie ---------- */
 let bank={};
 const norm=s=>String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
 const TRIV=new Set("yeah yes yep yup no nope ok okay oh ah uh um hmm mmm huh hey hi hello bye thanks thank you right alright all sure wow what come on go please sorry good fine great cool ya man so well".split(' '));
 const trivial=s=>{const w=norm(s).split(' ').filter(Boolean);return w.length>0&&w.length<=3&&w.every(x=>TRIV.has(x))};
-const known=c=>!!bank[norm(c.en)]||trivial(c.en);
+const known=c=>trivial(c.en)||(!!bank[norm(c.en)]&&!(c.f==='u'&&c.learned));
 let bankT;const saveBank=()=>{clearTimeout(bankT);bankT=setTimeout(()=>Store.set('bank',{s:bank}),700)};
 function addBank(c){bank[norm(c.en)]=c.en;saveBank()}
 function delBank(k){delete bank[k];saveBank()}
+function bankPassed(m){let k=0;for(const n of m.passed||[])for(const c of P[n]||[])if(c.f==='u'&&c.learned&&!bank[norm(c.en)]){bank[norm(c.en)]=c.en;k++}return k}
+async function bankFromPassed(){if(prof.bankFix)return;let k=0;for(const m of await Store.movies())if((m.passed||[]).length){const keep=P;P={};
+    for(const n of m.passed)P[n]=(await Store.get(`p-${m.id}-${n}`))?.cards||[];k+=bankPassed(m);P=keep}
+  if(k)saveBank();prof.bankFix=1;saveProf()}
 const sorted=c=>known(c)||c.f==='u'||c.f==='w';
 const toWrite=cs=>cs.filter(c=>c.f==='w');
 const toLearn=cs=>cs.filter(c=>c.f==='u'&&!known(c));
@@ -745,7 +799,7 @@ const gt=c=>`https://translate.google.com/?sl=en&tl=${LANGS[M.lang]?.[2]||'ar'}&
 async function translate(list){
   const todo=list.filter(c=>!c.tr);if(!todo.length||sampleOff)return '';
   const sample=await use('sample');
-  if(!sample){sampleOff=true;return Store.db?`Some cards aren't translated yet. Ask Claude in your project chat: “translate ${M.title}”. They fill in by themselves, even while you play.`:'Translations need this page open on claude.ai. Use the Google Translate button on each card for now.'}
+  if(!sample){sampleOff=true;return Store.db?`Some cards aren't translated yet. Ask Claude in your project chat: “translate ${M.title}”. They fill in by themselves, even while you play.`:'Some cards have no translation yet. On the movie page, add a subtitle file in your language or paste an AI translation. You can also open a card in Google Translate.'}
   const L=LANGS[M.lang]?.[0]||M.lang;
   const prompt=`You help a learner of English understand movie dialogue. Their own language is ${L}${M.lang==='darija'?' (Moroccan Arabic, written in Arabic script the way people text it)':''}.
 Translate each English line into natural, spoken ${L}, keeping the tone. The lines are consecutive dialogue from the film "${M.title}".
@@ -775,7 +829,12 @@ let mode='level',partN=0,lvIdx=null,cards=[],run=[],queue=[],cur=null,flipped=fa
 const opt={ear:false,auto:false};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('msc:opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('msc:opt',JSON.stringify(opt))}catch(e){}};
-let tts=null;use('tts').then(t=>{tts=t;if(!t)$('#tEar').hidden=$('#tAuto').hidden=true});
+function webTTS(){if(!('speechSynthesis' in window))return null;const S=speechSynthesis;let v=null;
+  const pick=()=>{const vs=S.getVoices().filter(x=>/^en([-_]|$)/i.test(x.lang));v=vs.find(x=>/en.US/i.test(x.lang)&&/google|natural|samantha|aria|jenny/i.test(x.name))||vs.find(x=>/en.US/i.test(x.lang))||vs[0]||null};
+  pick();S.addEventListener?.('voiceschanged',pick);
+  const one=(text,rate)=>new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(v)u.voice=v;u.rate=rate||1;u.onend=u.onerror=()=>ok();S.speak(u)});
+  return {speak(t,o={}){S.cancel();const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];return list.reduce((p,x)=>p.then(()=>one(x.text,x.rate||o.rate)),Promise.resolve())},stop(){S.cancel()}}}
+let tts=null;use('tts').then(t=>{tts=t||webTTS();t=tts;if(!t)$('#tEar').hidden=$('#tAuto').hidden=true});
 function syncToggles(){$('#tEar').setAttribute('aria-pressed',opt.ear);$('#tAuto').setAttribute('aria-pressed',opt.auto)}
 for(const [id,k] of [['#tEar','ear'],['#tAuto','auto']])$(id).onclick=()=>{opt[k]=!opt[k];saveOpt();syncToggles();if(cur&&!flipped)render()};
 function say(rate){if(!tts||!cur)return;tts.speak(cur.en,{rate:rate||1,language:'en'}).catch(()=>{})}
@@ -1124,8 +1183,8 @@ function answer(k){if(exLock)return;exLock=true;const q=exQ[exI],ok=q.opts[k]===
   if(ok){exOK++;toast(CHEERS[Math.floor(Math.random()*CHEERS.length)])}else{exMiss.push(q.c);toast('Not this time',true)}
   setTimeout(()=>{exI++;nextQ()},ok?800:1600)}
 function finishExam(){const n=exQ.length,pc=n?Math.round(100*exOK/n):100,pass=pc>=90,ci=M.parts.findIndex(p=>p.n===partN);
-  for(const c of exMiss){c.learned=0;c.box=0;c.due=0;c.st=0}
-  if(pass){M.passed=[...new Set([...(M.passed||[]),partN])];prof.xp+=50}
+  for(const c of exMiss){c.learned=0;c.box=0;c.due=0;c.st=0;if(c.f==='u')delBank(norm(c.en))}
+  if(pass){M.passed=[...new Set([...(M.passed||[]),partN])];prof.xp+=50;for(const c of cards)if(c.f==='u'&&c.learned)addBank(c)}
   save();countKnown();Store.set('m-'+M.id,M);saveProf();renderBar();$('#ctrl').innerHTML='';$('#combo').textContent='';
   const hasNext=ci+1<M.parts.length;
   $('#stage').innerHTML=`<div class="win">${pass?`<div class="bigstars">${star(true)}${star(true,'s2')}${star(true)}</div>`:''}
@@ -1261,7 +1320,8 @@ function renderBank(){const q=norm($('#bankQ').value||''),keys=Object.keys(bank)
     :'<div class="empty">Nothing here yet. Sentences you mark “I know it” appear here.</div>'}
 $('#bankQ').oninput=renderBank;
 $('#bankList').onclick=e=>{const k=e.target.dataset.undo;if(k==null)return;delBank(k);renderBank();toast('Moved back to sorting')};
-$('#toBank').onclick=goBank;$('#drillMap').onclick=$('#drillLib').onclick=startDrill;$('#phMap').onclick=$('#phLib').onclick=goPhrases;$('#toProg').onclick=goProgress;$('#bankBack').onclick=goLib;
+$('#toBank').onclick=goBank;$('#outBtn').onclick=logout;$('#expBtn').onclick=exportAll;$('#impBtn').onclick=()=>$('#impIn').click();
+$('#impIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)};$('#drillMap').onclick=$('#drillLib').onclick=startDrill;$('#phMap').onclick=$('#phLib').onclick=goPhrases;$('#toProg').onclick=goProgress;$('#bankBack').onclick=goLib;
 
 $('#leave').onclick=leave;
 document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
@@ -1351,7 +1411,9 @@ Store.init().then(async()=>{try{Object.assign(prof,await Store.get('profile')||{
   try{bank=(await Store.get('bank'))?.s||{}}catch(e){}
   try{tricky=(await Store.get('tricky'))?.w||{}}catch(e){}drillBtns();
   try{phrases=(await Store.get('phrases'))?.p||{}}catch(e){}phBtns();
-  $('#storeNote').textContent=Store.col?'Saved to your account, so your levels and XP follow you on every device where you open this page.':'Saved in this browser only.';
+  $('#storeNote').textContent=Store.api?`Saved on your server as “${Store.user}”, so every device where you log in has the same progress.`:Store.col?'Saved to your account, so your levels and XP follow you on every device where you open this page.':'Saved in this browser only. Use Export to keep a copy.';
+  $('#outBtn').hidden=!Store.api;
+  try{await bankFromPassed()}catch(e){}
   renderBar();try{const n=(await Store.movies()).length;if(n)$('#toMovies').textContent=`My movies (${n})`}catch(e){}});
 }
 </script>
