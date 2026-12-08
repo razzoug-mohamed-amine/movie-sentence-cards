@@ -213,6 +213,22 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
 .aibtn{margin-top:8px;width:100%}#trStatus textarea{width:100%;font:15px/1.4 Nunito,sans-serif;padding:10px;border-radius:12px;border:2px solid var(--line);background:light-dark(#fff,#1d1a23);color:inherit}
 .login{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--bg)}.login[hidden]{display:none}
 .lcard{width:min(420px,100%);display:grid;gap:12px;padding:26px;border-radius:22px;background:var(--card);border:2px solid var(--line)}.lcard h2{margin:0}.lcard .brand{font:600 18px Fredoka,sans-serif;color:var(--red)}
+.tabs{display:flex;gap:4px}.tabs button{position:relative;display:flex;align-items:center;gap:6px;min-height:42px;padding:6px 14px;border-radius:14px;border:2px solid transparent;background:none;color:var(--ink);font:700 15px Nunito,sans-serif;cursor:pointer}
+.tabs button i{font-style:normal;font-size:18px}.tabs button:hover{background:var(--soft)}.tabs button.on{background:var(--card);border-color:var(--line);color:var(--sky2)}
+.tabs b{position:absolute;top:-4px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;display:grid;place-items:center}.tabs b[hidden]{display:none}
+body.playing .tabs{display:none}
+@media(max-width:700px){.appbar{backdrop-filter:none;background:var(--bg)}.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
+  .tabs button{flex-direction:column;gap:0;font-size:12px;padding:4px;min-height:52px}.tabs button.on{border-color:transparent;background:var(--soft)}.tabs b{right:calc(50% - 26px);top:0}
+  body:not(.playing){padding-bottom:80px}}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.pcard{display:grid;gap:6px;align-content:start;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line)}.pcard h3{margin:0}.pcard.soft{background:var(--soft)}
+.pico{font-size:28px}.pbig{font:600 38px/1 Fredoka,sans-serif;color:var(--sky2)}.pcard .note{margin:0 0 6px}.pcard .btn{justify-self:start}
+.mesec{margin-top:16px;padding:18px;border-radius:20px;background:var(--card);border:2px solid var(--line)}.mesec h3{margin:0 0 8px}.mesec .note{margin:0 0 10px}.mesec.danger{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.mtop{display:flex;align-items:center;gap:12px;margin-top:14px}.mprog{flex:1;height:14px;border-radius:8px;background:var(--soft);border:2px solid var(--line);overflow:hidden}.mprog i{display:block;height:100%;width:0;background:var(--mint);border-radius:6px;transition:width .4s}
+.mtop>b{font-weight:800;color:var(--mute);min-width:42px}
+@media(max-width:600px){.mtop{flex-wrap:wrap}.mprog{flex-basis:calc(100% - 60px)}#mGo{flex:1}}
+.trbox{margin-top:14px}.trbox>summary{list-style:none;cursor:pointer;padding:12px 16px;border-radius:16px;background:var(--soft);border:2px solid var(--line);font-weight:700}.trbox>summary::-webkit-details-marker{display:none}
+.trbox>summary::after{content:"▾";float:right;color:var(--mute)}.trbox[open]>summary::after{content:"▴"}.trbox.need>summary{border-color:var(--sun,#ffc93c)}.trbox .trs{margin-top:8px}
 .trn{grid-column:1/-1;font-weight:800;margin-top:6px}.src{font-size:12px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:10px;padding:1px 8px}
 .lv:has(.bubble){margin-top:26px}
 .pron{display:grid;gap:8px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
@@ -266,7 +282,12 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
   <span class="pill" title="Day streak"><svg><use href="#i-fire"/></svg><b id="sStreak">0</b><span>day streak</span></span>
   <span class="pill" title="XP"><svg><use href="#i-bolt"/></svg><b id="sXp">0</b><span>XP</span></span>
   <span class="pill" title="Today's goal"><i class="ring" id="sRing"></i><b id="sGoal">0/10</b><span>today</span></span>
-  <button class="btn sky" id="toMovies" style="min-height:42px;font-size:16px;padding:6px 16px">My movies</button>
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <button data-tab="movies" id="tabMovies"><i>🎬</i><span>Movies</span></button>
+    <button data-tab="practice" id="tabPractice"><i>🎯</i><span>Practice</span><b id="pracBadge" hidden></b></button>
+    <button data-tab="progress" id="tabProgress"><i>📈</i><span>Progress</span></button>
+    <button data-tab="me" id="tabMe"><i>👤</i><span>Me</span></button>
+  </nav>
 </div></header>
 
 <section id="vLib" class="band"><div class="wrap">
@@ -320,19 +341,36 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
 </div></section>
 
 <section id="vMovies" class="band" hidden><div class="wrap">
-  <div class="mhead"><h2>My movies</h2><div class="row" style="margin:0"><button class="btn ghost" id="toProg">📈 My progress</button><button class="btn ghost" id="phLib" hidden></button><button class="btn sun" id="drillLib" hidden></button><button class="btn sky" id="toBank">My known sentences</button><button class="btn ghost" id="delAll" hidden>Delete all</button><button class="btn mint" id="toUpload">+ Add a movie</button></div></div>
-  <div class="err" id="delAllAsk" hidden>Delete all your movies and their progress? Your XP and streak stay. <div class="row" style="margin-top:8px"><button class="btn" id="delAllYes">Delete all</button><button class="btn ghost" id="delAllNo">Keep them</button></div></div>
-  <p class="note" id="storeNote"></p>
-  <div class="row" style="margin:4px 0 10px"><button class="btn ghost" id="expBtn">⬇ Export my progress</button><button class="btn ghost" id="impBtn">⬆ Import progress</button><button class="link" id="outBtn" hidden>Log out</button><input type="file" id="impIn" accept=".json,application/json" hidden></div>
+  <div class="mhead"><h2>My movies</h2><button class="btn mint" id="toUpload">+ Add a movie</button></div>
   <p class="note" id="libMsg" hidden></p>
   <div class="list" id="movies"></div>
 </div></section>
 
+<section id="vPractice" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><h2>Practice</h2><p class="note" style="margin:4px 0 0">Training with everything you collected from all your movies.</p></div></div>
+  <div class="pgrid" id="pracGrid"></div>
+</div></section>
+
+<section id="vMe" class="band" hidden><div class="wrap">
+  <div class="mhead"><h2>Me</h2></div>
+  <div class="mesec"><h3>Account</h3><p class="note" id="storeNote"></p><div class="row" style="margin:0"><button class="btn ghost" id="outBtn" hidden>Log out</button></div></div>
+  <div class="mesec"><h3>Daily goal</h3><label class="goal" style="margin:0">Sentences per level and per day <select id="target" aria-label="Sentences per level"></select></label></div>
+  <div class="mesec"><h3>Backup</h3><p class="note">One file with all your movies, cards, known sentences, phrases and XP. Use it to keep a copy or to move to another device or server.</p>
+    <div class="row" style="margin:0"><button class="btn ghost" id="expBtn">⬇ Export my progress</button><button class="btn ghost" id="impBtn">⬆ Import progress</button><input type="file" id="impIn" accept=".json,application/json" hidden></div></div>
+  <div class="mesec danger"><h3>Danger zone</h3><p class="note">Delete every movie and its progress. Your XP, streak, known sentences and phrases stay.</p>
+    <button class="btn ghost" id="delAll">Delete all movies</button>
+    <div class="err" id="delAllAsk" hidden>Delete all your movies and their progress? <div class="row" style="margin-top:8px"><button class="btn" id="delAllYes">Delete all</button><button class="btn ghost" id="delAllNo">Keep them</button></div></div></div>
+</div></section>
+
 <section id="vMap" class="band" hidden><div class="wrap">
-  <div class="mhead"><div><button class="link" data-go="lib">← My movies</button><h2 id="mTitle"></h2><p class="note" id="mMeta" style="margin:4px 0 0"></p></div>
-</div>
-  <div class="trs" id="trStatus" hidden></div><input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
-  <div class="goal">Sentences per level and daily goal <select id="target" aria-label="Sentences per level"></select><button class="btn ghost" id="phMap" hidden></button><button class="btn sun" id="drillMap" hidden></button></div>
+  <div class="mhead"><div><button class="link" data-go="lib">← My movies</button><h2 id="mTitle"></h2><p class="note" id="mMeta" style="margin:4px 0 0"></p></div></div>
+  <div class="mtop"><div class="mprog" title="Sentences you know in this movie"><i id="mBar"></i></div><b id="mPc">0%</b>
+    <button class="btn" id="mGo">Continue</button>
+    <div class="opts"><button class="btn ghost more" id="mMore" aria-haspopup="true" aria-expanded="false" aria-label="Movie options">⋯</button>
+      <div class="menu" id="mMenu" hidden><button id="mRename">Rename</button><button id="mDel">Delete movie</button></div></div></div>
+  <div class="row" id="mRenBox" hidden style="margin-top:10px"><input id="mRenIn" aria-label="New title" maxlength="80" style="flex:1;min-width:0"><button class="btn mint" id="mRenOk">Save</button><button class="btn ghost" id="mRenNo">Cancel</button></div>
+  <div class="err" id="mDelAsk" hidden>Delete this movie and its progress? <div class="row" style="margin-top:8px"><button class="btn" id="mDelYes">Delete</button><button class="btn ghost" id="mDelNo">Keep it</button></div></div>
+  <details class="trbox" id="trBox"><summary id="trSum">🌍 Translations</summary><div class="trs" id="trStatus" hidden></div></details><input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
   <div id="chapters"></div>
   <div class="err" id="mErr" hidden></div>
 </div></section>
@@ -351,7 +389,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
   <p class="note" id="pKeys" style="margin-top:22px"></p>
 </div></section>
 <section id="vBank" class="band" hidden><div class="wrap">
-  <div class="mhead"><div><button class="link" id="bankBack">← My movies</button><h2>My known sentences</h2><p class="note" id="bankN" style="margin:4px 0 0"></p></div></div>
+  <div class="mhead"><div><button class="link" id="bankBack">← Practice</button><h2>My known sentences</h2><p class="note" id="bankN" style="margin:4px 0 0"></p></div></div>
   <input class="search" id="bankQ" type="search" placeholder="Search your sentences" aria-label="Search your known sentences">
   <div class="blist" id="bankList"></div>
 </div></section>
@@ -361,7 +399,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
   <div class="blist" id="phList"></div>
 </div></section>
 <section id="vProg" class="band" hidden><div class="wrap">
-  <div class="mhead"><div><button class="link" id="progBack">← My movies</button><h2>My progress</h2></div></div>
+  <div class="mhead"><div><h2>My progress</h2></div></div>
   <div id="progBody"></div>
 </div></section>
 <div class="toast" id="toast"></div>
@@ -518,7 +556,9 @@ async function create(txt,title){
 $('#make').onclick=()=>create(fileText,$('#title').value.trim());
 $('#demo').onclick=()=>create(DEMO,'Sample scene: The Night Bus');
 const KEYS={level:'Keys: Space flips the card, then Space = next. 1 to 3 pick an answer. Enter checks what you wrote.',filter:'Keys: 1 = I don\'t know it, 2 = can\'t write it, 3 = I know it, Z = undo.',exam:'Keys: 1 to 4 pick an answer.',scene:'Tip: write what you remember. Every right word counts.',drill:'Enter checks your spelling.',phr:'Enter checks what you wrote.',watch:'Your notes save by themselves.'};
-function show(v){for(const s of ['vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg'])$('#'+s).hidden=s!==v;if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
+const TAB={vLib:'movies',vMovies:'movies',vMap:'movies',vPractice:'practice',vBank:'practice',vPhr:'practice',vProg:'progress',vMe:'me'};
+function show(v){for(const s of ['vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg','vPractice','vMe'])$('#'+s).hidden=s!==v;
+  document.body.classList.toggle('playing',v==='vPlay');document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===TAB[v];b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});pracBadge();if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
 document.addEventListener('click',e=>{if(e.target.dataset.go==='lib')goLib()});
 let movies=[];const gone=new Set();let libMsg='';
 async function goLib(){show('vMovies');const box=$('#movies');box.innerHTML='<p class="note">Loading your movies…</p>';
@@ -526,11 +566,10 @@ async function goLib(){show('vMovies');const box=$('#movies');box.innerHTML='<p 
   try{movies=(await Store.movies()).filter(m=>!gone.has(m.id)).sort((a,b)=>b.created-a.created)}catch(e){movies=[]}
   box.innerHTML=movies.length?movies.map(m=>{const pc=Math.round(100*(m.known||0)/m.total);return `<div class="ticket">
     <div class="big-ring" style="--p:${pc}"><span>${pc}%</span></div>
-    <div><h3>${esc(m.title)}</h3><span class="note">${m.parts.length} chapters · ${m.known||0} of ${m.total} sentences learned · added ${new Date(m.created).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</span></div>
+    <div><h3>${esc(m.title)}</h3><span class="note">Chapter ${Math.min((m.passed||[]).length+1,m.parts.length)} of ${m.parts.length} · ${m.known||0} of ${m.total} sentences known</span></div>
     <div class="acts"><button class="btn" data-open="${esc(m.id)}">${pc?'Continue':'Start'}</button><div class="opts"><button class="btn ghost more" data-menu="1" aria-haspopup="true" aria-expanded="false" aria-label="Options for ${esc(m.title)}">⋯</button><div class="menu" hidden><button data-del="${esc(m.id)}">Delete movie</button></div></div></div>
     <div class="err ask" hidden>Delete this movie and its progress? <div class="row" style="margin-top:8px"><button class="btn" data-yes="${esc(m.id)}">Delete</button><button class="btn ghost" data-keep="1">Keep it</button></div></div></div>`}).join('')
    :'<div class="empty"><h3>No movies yet</h3><p>Add a subtitle file, or try the sample scene to see how it works.</p></div>';
-  $('#toMovies').textContent=movies.length?`My movies (${movies.length})`:'My movies';
   $('#delAll').hidden=!movies.length;$('#delAllAsk').hidden=true;drillBtns();phBtns();
 }
 $('#delAll').onclick=()=>{closeMenus();$('#delAllAsk').hidden=false;$('#delAllYes').focus()};
@@ -539,10 +578,22 @@ $('#delAllYes').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let n=
   try{for(const m of movies){for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);n++}libMsg=`Deleted ${n} ${n===1?'movie':'movies'}.`}
   catch(err){libMsg='Could not delete every movie just now. Try again.'}
   b.disabled=false;goLib()};
-function closeMenus(){document.querySelectorAll('#movies .menu').forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute('aria-expanded','false')})}
+function closeMenus(){document.querySelectorAll('.menu').forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute('aria-expanded','false')})}
 document.addEventListener('click',e=>{if(!e.target.closest('.opts'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
-$('#toMovies').onclick=goLib;
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;if(t==='movies')goLib();if(t==='practice')goPractice();if(t==='progress')goProgress();if(t==='me')goMe()};
+function pracBadge(){const n=(typeof trickyDue==='function'?trickyDue().length:0)+(typeof phDue==='function'?phDue().length:0),b=$('#pracBadge');if(b){b.hidden=!n;b.textContent=n>99?'99+':n}}
+function goPractice(){show('vPractice');renderPractice()}
+function renderPractice(){const td=trickyDue().length,ta=Object.keys(tricky).length,pd=phDue().length,pa=Object.keys(phrases).length,kn=Object.keys(bank).length;
+  const card=(ico,t,big,sub,btn,id,dis)=>`<div class="pcard"><div class="pico">${ico}</div><h3>${t}</h3><div class="pbig">${big}</div><p class="note">${sub}</p><button class="btn ${dis?'ghost':''}" id="${id}" ${dis?'disabled':''}>${btn}</button></div>`;
+  $('#pracGrid').innerHTML=
+    card('✍️','Spelling drill',td,ta?`words to practise now · ${ta} tricky words in total`:'Words you misspell while writing land here.',td?'Start the drill':ta?'Practise anyway':'Nothing yet','prDrill',!ta)+
+    card('💬','My phrases',pd,pa?`to review now · ${pa} phrases, ${phMastered()} mastered`:'Key phrases from the sentences you learn land here.',pa?'Open my phrases':'Nothing yet','prPhr',!pa)+
+    card('✅','My known sentences',kn,'sentences you know. They never come back in any movie.','See the list','prBank',false)+
+    `<div class="pcard soft"><div class="pico">🔁</div><h3>Reviews</h3><p class="note">Reviews of the sentences you learned are inside each movie. Open a chapter and look for the <b>Review</b> button.</p><button class="btn ghost" id="prMov">Go to my movies</button></div>`;
+  $('#prDrill').onclick=startDrill;$('#prPhr').onclick=goPhrases;$('#prBank').onclick=goBank;$('#prMov').onclick=goLib}
+function goMe(){show('vMe');$('#target').innerHTML=[5,10,15,20].map(n=>`<option ${n===prof.target?'selected':''}>${n}</option>`).join('');
+  Store.movies().then(ms=>{$('#delAll').hidden=!ms.filter(m=>!gone.has(m.id)).length}).catch(()=>{})}
 $('#toUpload').onclick=$('#home').onclick=()=>show('vLib');
 $('#movies').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.open)return openMovie(movies.find(m=>m.id===d.open));
@@ -649,7 +700,7 @@ ${lang==='darija'?'ما جانيش النعاس، داكشي علاش جيت ن�
 Here is the file:
 `}
 function copyPrompt(btn,lang){navigator.clipboard?.writeText(aiPrompt(lang)).then(()=>{btn.textContent='Prompt copied!';setTimeout(()=>btn.textContent='Copy the AI prompt',2500)}).catch(()=>{btn.textContent='Copy failed'})}
-function pasteBox(){const el=$('#trStatus');el.hidden=false;el.classList.remove('ok');
+function pasteBox(){const el=$('#trStatus');el.hidden=false;$('#trBox').open=true;el.classList.remove('ok');
   el.innerHTML=`<span><b>Paste the AI's answer here.</b> If it came in several parts, paste them one by one: each part is added to the others.</span>
   <textarea id="aiPaste" rows="7" dir="auto" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;…"></textarea>
   <div class="row" style="margin:0"><button class="btn" id="aiAdd">Add these translations</button><button class="btn ghost" id="aiCancel">Cancel</button></div>`;
@@ -668,6 +719,7 @@ async function chromeFill(btn){const code=LANGS[M.lang]?.[2]||'ar',todo=M.parts.
     trNote=`Chrome translated ${n} sentences. They are machine translations, so I marked them on the cards.`;renderMap();renderTr();
   }catch(e){trNote=e?.name==='NotAllowedError'||/permission|policy/i.test(e?.message||'')?'Chrome’s translator is blocked inside this page. Use a subtitle file or ask Claude instead.':`Chrome could not translate (${e?.message||e}).`;renderTr()}}
 function renderTr(){const el=$('#trStatus'),k=missingTr(),L=LANGS[M.lang]?.[0]||M.lang;el.hidden=false;el.classList.toggle('ok',!k);
+  $('#trSum').innerHTML=k?`🌍 Translations · <b>${k} sentences need a translation</b>`:'🌍 Translations · ✓ All translated';$('#trBox').classList.toggle('need',!!k);if(trNote)$('#trBox').open=true;
   const note=trNote?`<div class="trn">${esc(trNote)}</div>`:'',sub=`<button class="btn ghost" id="addSub">${M.subFile?'Add more':'Add'} ${esc(L)} subtitles</button><button class="btn ghost" id="aiPrompt">Copy the AI prompt</button><button class="btn ghost" id="pasteAi">Paste the AI's answer</button>`;
   if(!k){const any=M.parts.some(p=>toLearn(P[p.n]||[]).length||toWrite(P[p.n]||[]).length);
     el.innerHTML=`<span>${any?'All the sentences you are learning are translated.':'Sort a chapter first. Only the sentences you don\'t know need a translation.'}${M.subFile?'':` Tip: add the ${esc(L)} subtitle file of this film for free, instant translations.`}</span><div class="row" style="margin:0">${sub}</div>${note}`;return}
@@ -748,7 +800,7 @@ function levels(cards){const out=[];for(let i=0;i<cards.length;i+=prof.target)ou
 const lvDone=l=>l.every(c=>c.learned);
 const lvStars=l=>lvDone(l)?Math.min(...l.map(c=>c.st||1)):0;
 const ZIG=[0,.6,1,.6,0,-.6,-1,-.6];
-$('#target').onchange=e=>{prof.target=+e.target.value;saveProf();renderBar();renderMap()};
+$('#target').onchange=e=>{prof.target=+e.target.value;saveProf();renderBar();if(M&&!$('#vMap').hidden)renderMap()};
 function banner(p,ci,i,open){const col='c'+((ci+1)%4),un=chapOpen(ci);
   const pc=i.cs.length?Math.round(100*(i.passed?i.cs.length:i.knownN+i.learned)/i.cs.length):0;
   const status=!un?`Pass the Chapter ${ci} exam to open it`:i.passed?`Exam passed. You know all ${i.cs.length} sentences`:i.learnDone?'All learned. The chapter exam is open!'
@@ -761,8 +813,23 @@ function banner(p,ci,i,open){const col='c'+((ci+1)%4),un=chapOpen(ci);
 const node=(o,k)=>`<button class="lv ${o.cls}${o.big?' big':''}" style="--o:${ZIG[k%8]}" ${o.can?o.data:'disabled'} aria-label="${o.aria}">
   ${o.here?`<span class="bubble">${o.bub||'Start here'}</span>`:''}<span class="dot">${o.inner}</span><span class="stars">${o.sub||''}</span></button>`;
 const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
-function renderMap(){renderBar();drillBtns();phBtns();
-  $('#target').innerHTML=[5,10,15,20].map(n=>`<option ${n===prof.target?'selected':''}>${n}</option>`).join('');
+function renderTop(){const tot=M.total||1,kn=Math.min(tot,M.known||0),pc=Math.round(100*kn/tot);$('#mBar').style.width=pc+'%';$('#mPc').textContent=pc+'%';
+  const left=M.parts.findIndex((p,ci)=>chapOpen(ci)&&!chap(p).passed);const g=$('#mGo');
+  g.disabled=left<0;g.textContent=left<0?'All chapters passed 🎉':chapN==null?`Continue · Chapter ${left+1}`:'Continue'}
+$('#mGo').onclick=()=>{if(chapN==null||!$('.bubble')){const left=M.parts.findIndex((p,ci)=>chapOpen(ci)&&!chap(p).passed);if(left<0)return;chapN=M.parts[left].n;renderMap()}
+  const b=$('.bubble')?.closest('button');if(b&&!b.disabled)b.click()};
+$('#mMore').onclick=e=>{e.stopPropagation();const mn=$('#mMenu'),open=mn.hidden;closeMenus();mn.hidden=!open;$('#mMore').setAttribute('aria-expanded',open);if(open)mn.querySelector('button').focus()};
+$('#mRename').onclick=()=>{closeMenus();$('#mRenBox').hidden=false;$('#mRenIn').value=M.title;$('#mRenIn').focus()};
+$('#mRenNo').onclick=()=>{$('#mRenBox').hidden=true};
+$('#mRenOk').onclick=()=>{const t=$('#mRenIn').value.trim();if(!t)return;M.title=t;Store.set('m-'+M.id,M);$('#mTitle').textContent=t;$('#mRenBox').hidden=true};
+$('#mRenIn').onkeydown=e=>{if(e.key==='Enter')$('#mRenOk').click();if(e.key==='Escape')$('#mRenNo').click()};
+$('#mDel').onclick=()=>{closeMenus();$('#mDelAsk').hidden=false;$('#mDelYes').focus()};
+$('#mDelNo').onclick=()=>{$('#mDelAsk').hidden=true};
+$('#mDelYes').onclick=async e=>{const b=e.currentTarget,m=M;b.disabled=true;
+  try{for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);libMsg='Deleted “'+m.title+'”.';M=null;$('#mDelAsk').hidden=true;goLib()}
+  catch(err){showErr('Could not delete it just now.')}finally{b.disabled=false}};
+function renderMap(){$('#mRenBox').hidden=true;$('#mDelAsk').hidden=true;renderBar();drillBtns();phBtns();
+  renderTop();
   const ci=M.parts.findIndex(p=>p.n===chapN);
   if(ci<0||!chapOpen(ci)){chapN=null;
     $('#chapters').innerHTML='<div class="chlist">'+M.parts.map((p,ci)=>banner(p,ci,chap(p),true)).join('')+'</div>';return}
@@ -1027,7 +1094,7 @@ function drillBtns(){const n=trickyDue().length,all=Object.keys(tricky).length;
   for(const id of ['#drillMap','#drillLib']){const b=$(id);if(!b)continue;b.hidden=!all;b.innerHTML=`✍️ Spelling drill${n?` <b>${n}</b>`:''}`}}
 /* spelling drill */
 let dq=[],dt=null,dOK=0,dN=0,dFrom='vMap';
-function startDrill(){dFrom=!$('#vMap').hidden?'vMap':'vMovies';mode='drill';cur=null;
+function startDrill(){dFrom=!$('#vMap').hidden?'vMap':'vPractice';mode='drill';cur=null;
   const due=trickyDue().sort((a,b)=>b.n-a.n);dq=(due.length?due:Object.values(tricky).sort((a,b)=>a.box-b.box)).slice(0,12);dOK=0;dN=dq.length;
   $('#pTitle').textContent='Spelling drill · My tricky words';show('vPlay');showErr('');nextDrill()}
 function nextDrill(){dt=dq.shift()||null;$('#pbar').style.width=(dN?Math.round(100*(dN-dq.length-(dt?1:0))/dN):0)+'%';$('#combo').textContent=`${dOK} right`;
@@ -1050,7 +1117,7 @@ function letterDiff(v,w){const a=v.toLowerCase();let out='';for(let i=0;i<w.leng
 function finishDrill(){drillBtns();$('#ctrl').innerHTML='';$('#combo').textContent='';cur=null;
   $('#stage').innerHTML=`<div class="win"><h2>Drill done!</h2><div class="reward"><div><b>${dOK}/${dN}</b><span>right first time</span></div><div><b>${Object.keys(tricky).length}</b><span>tricky words left</span></div><div><b>${trickyDue().length}</b><span>due now</span></div></div>
     <p class="note">A word leaves your list after you spell it right on 4 different days.</p><div class="row" style="justify-content:center"><button class="btn ghost" id="toMap">Back</button></div></div>`;
-  $('#toMap').onclick=()=>{mode='level';if(dFrom==='vMap'&&M){show('vMap');renderMap()}else goLib()};confetti()}
+  $('#toMap').onclick=()=>{mode='level';if(dFrom==='vMap'&&M){show('vMap');renderMap()}else goPractice()};confetti()}
 /* scene rewrite (dictogloss) */
 let sc=null;
 function sceneFor(n){const all=toLearn(P[n]||[]).filter(c=>c.learned);const k=Math.min(4,Math.max(2,prof.sceneN||2));
@@ -1115,7 +1182,7 @@ function finish(){
 }
 $('#editSave').onclick=()=>{cur.tr=$('#editTr').value.trim();cur.own=1;delete cur.trSrc;$('#editBox').hidden=true;editing=false;save();render()};
 $('#editCancel').onclick=()=>{$('#editBox').hidden=true;editing=false};
-function leave(){tts?.stop?.();if(mode==='phr'){mode='level';cur=null;return goPhrases()}if(mode==='filter'){pushInbox(partN);countKnown()}const wasDrill=mode==='drill';cur=null;mode='level';if(wasDrill&&(dFrom!=='vMap'||!M))return goLib();show('vMap');renderMap()}
+function leave(){tts?.stop?.();if(mode==='phr'){mode='level';cur=null;return goPhrases()}if(mode==='filter'){pushInbox(partN);countKnown()}const wasDrill=mode==='drill';cur=null;mode='level';if(wasDrill&&(dFrom!=='vMap'||!M))return goPractice();show('vMap');renderMap()}
 /* ---------- step 1: sort the chapter's sentences ---------- */
 let hist=[],fK=0,fU=0,fW=0;
 let fRound=0,fCards=[];
@@ -1219,8 +1286,8 @@ const phMastered=()=>Object.values(phrases).filter(e=>e.box>=4).length;
 const phDue=()=>Object.values(phrases).filter(e=>e.box<4&&e.due<=Date.now());
 function phBtns(){const n=phDue().length,all=Object.keys(phrases).length;
   for(const id of ['#phMap','#phLib']){const b=$(id);if(!b)continue;b.hidden=!all;b.innerHTML=`💬 My phrases${n?` <b>${n}</b>`:''}`}}
-let phFrom='vMovies';
-function goPhrases(){phFrom=!$('#vMap').hidden?'vMap':'vMovies';show('vPhr');renderPhr()}
+let phFrom='vPractice';
+function goPhrases(){phFrom=!$('#vMap').hidden?'vMap':'vPractice';show('vPhr');renderPhr()}
 function renderPhr(){const q=norm($('#phQ').value||''),list=Object.entries(phrases).filter(([k,e])=>!q||k.includes(q)||norm(e.m).includes(q)).sort((a,b)=>b[1].at-a[1].at);
   const due=phDue().length,rtl=LANGS[M?.lang||'ar']?.[1]?'rtl':'ltr';
   $('#phN').textContent=`${Object.keys(phrases).length} phrases from your movies · ${phMastered()} mastered · ${due} to review now`;
@@ -1229,7 +1296,7 @@ function renderPhr(){const q=norm($('#phQ').value||''),list=Object.entries(phras
       <div class="pm" dir="${rtl}">${esc(e.m)}</div>${e.ex.map(x=>`<div class="pex">“${esc(x.en)}”${x.mv?` <span>· ${esc(x.mv)}</span>`:''}</div>`).join('')}</div></div>`).join('')
     :'<div class="empty">No phrases yet. Key phrases are collected here when you learn sentences that have them. Ask Claude to translate a movie to get them.</div>'}
 $('#phQ').oninput=renderPhr;
-$('#phBack').onclick=()=>{if(phFrom==='vMap'&&M){show('vMap');renderMap()}else goLib()};
+$('#phBack').onclick=()=>{if(phFrom==='vMap'&&M){show('vMap');renderMap()}else goPractice()};
 let pq=[],pt=null,pOK=0,pN=0;
 function startPhr(){mode='phr';cur=null;const due=phDue().sort((a,b)=>a.box-b.box);pq=shuffle(due).slice(0,10);pOK=0;pN=pq.length;
   $('#pTitle').textContent='Phrase review';show('vPlay');showErr('');nextPhr()}
@@ -1312,7 +1379,6 @@ async function goProgress(){show('vProg');$('#progBody').innerHTML='<div class="
     <h3 class="sec">Your movies</h3>
     ${mv.length?mv.map(m=>{const pc=Math.round(100*(m.known||0)/m.total),ps=(m.passed||[]).length,ws=Object.values(m.watch||{}).filter(w=>w.pc>=70).length;
       return `<div class="pmv"><div><b>${esc(m.title)}</b><span class="note">${ps} of ${m.parts.length} exams passed · ${ws} chapters watched without subtitles</span></div><div class="bar"><i style="width:${pc}%"></i></div><span class="pc">${pc}%</span></div>`}).join(''):'<div class="empty">No movies yet.</div>'}`}
-$('#progBack').onclick=goLib;
 
 /* ---------- my known sentences ---------- */
 function goBank(){show('vBank');renderBank()}
@@ -1322,8 +1388,8 @@ function renderBank(){const q=norm($('#bankQ').value||''),keys=Object.keys(bank)
     :'<div class="empty">Nothing here yet. Sentences you mark “I know it” appear here.</div>'}
 $('#bankQ').oninput=renderBank;
 $('#bankList').onclick=e=>{const k=e.target.dataset.undo;if(k==null)return;delBank(k);renderBank();toast('Moved back to sorting')};
-$('#toBank').onclick=goBank;$('#outBtn').onclick=logout;$('#expBtn').onclick=exportAll;$('#impBtn').onclick=()=>$('#impIn').click();
-$('#impIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)};$('#drillMap').onclick=$('#drillLib').onclick=startDrill;$('#phMap').onclick=$('#phLib').onclick=goPhrases;$('#toProg').onclick=goProgress;$('#bankBack').onclick=goLib;
+$('#outBtn').onclick=logout;$('#expBtn').onclick=exportAll;$('#impBtn').onclick=()=>$('#impIn').click();
+$('#impIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)};$('#bankBack').onclick=goPractice;
 
 $('#leave').onclick=leave;
 document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
@@ -1416,7 +1482,7 @@ Store.init().then(async()=>{try{Object.assign(prof,await Store.get('profile')||{
   $('#storeNote').textContent=Store.api?`Saved on your server as “${Store.user}”, so every device where you log in has the same progress.`:Store.col?'Saved to your account, so your levels and XP follow you on every device where you open this page.':'Saved in this browser only. Use Export to keep a copy.';
   $('#outBtn').hidden=!Store.api;
   try{await bankFromPassed()}catch(e){}
-  renderBar();try{const n=(await Store.movies()).length;if(n)$('#toMovies').textContent=`My movies (${n})`}catch(e){}});
+  renderBar();pracBadge()});
 }
 </script>
 </body>
