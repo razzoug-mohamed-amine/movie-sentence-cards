@@ -697,8 +697,10 @@ async function exportAll(){const b=$('#expBtn');b.disabled=true;b.textContent='P
   try{await Promise.all(Object.values(Store.q));
     const out={app:'movie-sentence-cards',v:1,at:new Date().toISOString(),docs:{profile:prof,bank:{s:bank},tricky:{w:tricky},phrases:{p:phrases}}};
     for(const m of await Store.movies()){out.docs['m-'+m.id]=m;for(const p of m.parts){const v=await Store.get(`p-${m.id}-${p.n}`);if(v)out.docs[`p-${m.id}-${p.n}`]=v}}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download=`movie-cards-progress-${today()}.json`;
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);libNote('Exported. Keep the file somewhere safe.')}
+    const name=`movie-cards-progress-${today()}.json`,data=JSON.stringify(out),dl=await use('downloads');
+    if(dl){await dl.save({filename:name,data})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}libNote('Exported. Keep the file somewhere safe.')}
   catch(e){showErr('Could not export: '+(e.message||e))}finally{b.disabled=false;b.textContent='⬇ Export my progress'}}
 async function importAll(f){const b=$('#impBtn');
   try{const j=JSON.parse(await f.text());if(j?.app!=='movie-sentence-cards'||!j.docs)throw new Error('This is not a Movie Cards progress file.');
