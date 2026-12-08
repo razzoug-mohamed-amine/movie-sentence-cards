@@ -21,7 +21,7 @@ Upload a film's English subtitle file (.srt or .vtt). The app splits it into cha
 | Back end | `server.js`: Node.js 22+, no npm packages (`node:http`, `node:sqlite`, `node:crypto`) |
 | Database | SQLite, one file: `DATA_DIR/app.db` |
 | Login | username + password (hashed with scrypt), session cookie (HttpOnly), 10 failed tries per IP per 15 min |
-| Voice | the browser's built-in voice (Speech Synthesis); Claude's voice when opened inside Claude |
+| Voice | the actor's real voice: the film's sound, taken out in the browser with [Mediabunny](https://mediabunny.dev) (`vendor/`, MPL-2.0) and stored on the server; otherwise the browser's built-in voice, or Claude's voice inside Claude |
 | Translations | subtitle file in your language, "Copy the AI prompt" + paste, Chrome's translator, Google Translate link |
 
 The same `index.html` runs in three places and picks its storage by itself:
@@ -52,6 +52,8 @@ Each user's progress is a set of JSON documents in `docs`:
 
 `GET /api/me`, `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/movies`, `GET|PUT|DELETE /api/doc/<key>`, `GET /health`.
 
+Film audio: `PUT /api/audio/<movie>/chunk?at=<offset>` (5 MB pieces, resumable), `POST /api/audio/<movie>/done?size=<bytes>`, `GET /api/audio/<movie>` (supports Range, so laptop and phone can jump to any line), `DELETE /api/audio/<movie>`. Files live in `DATA_DIR/audio/<user>/<movie>.m4a` (mono AAC 64 kbps, about 30 MB per hour of film).
+
 ## Deploy on Hostinger with Coolify
 
 1. In Coolify: **+ New → Application → Private repository (with GitHub App)**, pick `movie-sentence-cards`, branch `main`.
@@ -70,6 +72,7 @@ To update later: push to `main` and press **Redeploy** (or turn on auto-deploy).
 - **Daily backup:** the server writes `/data/backups/app-YYYY-MM-DD.db` once a day and keeps the last 7. Coolify can also back up the `/data` volume to S3.
 - **Export / Import:** on *My movies*, **Export my progress** downloads one `.json` with everything (movies, cards, known sentences, phrases, tricky words, XP). On any other copy of the app (another server, Claude, or this browser) log in and press **Import progress**.
 - **Copy the database:** copy `/data/app.db` to the new server's `/data`. Accounts come with it.
+- **Film audio** is not in the daily backup or the Export file (it can be large). Copy `/data/audio/` too when you move, or add the audio again from the film.
 
 ## Run it on your computer
 

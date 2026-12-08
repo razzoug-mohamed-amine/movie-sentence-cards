@@ -17,6 +17,9 @@ const SESSION_DAYS = 60;
 const MAX_BODY = 4 * 1024 * 1024; // 4 MB per request (one document)
 
 fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
+const AUDIO_DIR = path.join(DATA_DIR, 'audio');
+const MAX_AUDIO = 400 * 1024 * 1024; // one film's audio, far above the ~50 MB the app makes
+const VENDOR = path.join(__dirname, 'vendor');
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec(`
   PRAGMA journal_mode = WAL;
@@ -121,6 +124,65 @@ const sameOrigin = (req) => {
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 };
 
+/* ---------- film audio: resumable upload, then streaming with Range ---------- */
+const ID_OK = /^[a-z0-9]{1,40}$/i;
+const audioPath = (uid, id, tmp) => path.join(AUDIO_DIR, String(uid), id + (tmp ? '.part' : '.m4a'));
+function sizeOf(f) { try { return fs.statSync(f).size; } catch { return -1; } }
+function readRaw(req, limit) {
+  return new Promise((ok, no) => {
+    let size = 0; const parts = [];
+    req.on('data', (c) => { size += c.length; if (size > limit) { no(Object.assign(new Error('too large'), { code: 413 })); req.destroy(); } else parts.push(c); });
+    req.on('end', () => ok(Buffer.concat(parts)));
+    req.on('error', no);
+  });
+}
+async function audioRoute(req, res, u, id, action, url) {
+  const final = audioPath(u.id, id), part = audioPath(u.id, id, true);
+  if (req.method === 'GET' && !action) {
+    const size = sizeOf(final);
+    if (size < 0) return send(res, 404, { error: 'no audio' });
+    const type = url.searchParams.get('t') === 'webm' ? 'audio/webm' : 'audio/mp4';
+    const m = String(req.headers.range || '').match(/^bytes=(\d*)-(\d*)$/);
+    const head = { ...SEC_HEADERS, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400' };
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? +m[1] : Math.max(0, size - +m[2]);
+      let end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+      if (start >= size || start > end) { res.writeHead(416, { ...head, 'Content-Range': `bytes */${size}` }); return res.end(); }
+      res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+      return fs.createReadStream(final, { start, end }).pipe(res);
+    }
+    res.writeHead(200, { ...head, 'Content-Length': size });
+    return fs.createReadStream(final).pipe(res);
+  }
+  if (req.method === 'GET' && action === 'status') {
+    return send(res, 200, { have: Math.max(0, sizeOf(part)), done: sizeOf(final) >= 0 ? sizeOf(final) : 0 });
+  }
+  if (req.method === 'PUT' && action === 'chunk') {
+    // ?at=<offset>: the chunk is written only if it continues the file, so a retried chunk is harmless
+    const at = +url.searchParams.get('at');
+    if (!Number.isFinite(at) || at < 0) return send(res, 400, { error: 'bad offset' });
+    const buf = await readRaw(req, 8 * 1024 * 1024);
+    fs.mkdirSync(path.dirname(part), { recursive: true });
+    const have = Math.max(0, sizeOf(part));
+    if (at === 0 && have > 0) fs.truncateSync(part, 0);
+    else if (at !== have) return send(res, 409, { have });
+    if (at + buf.length > MAX_AUDIO) return send(res, 413, { error: 'audio too large' });
+    fs.appendFileSync(part, buf);
+    return send(res, 200, { have: at + buf.length });
+  }
+  if (req.method === 'POST' && action === 'done') {
+    const want = +url.searchParams.get('size');
+    if (sizeOf(part) !== want) return send(res, 409, { have: Math.max(0, sizeOf(part)) });
+    fs.renameSync(part, final);
+    return send(res, 200, { ok: true, size: want });
+  }
+  if (req.method === 'DELETE' && !action) {
+    for (const f of [final, part]) try { fs.unlinkSync(f); } catch {}
+    return send(res, 200, { ok: true });
+  }
+  return send(res, 404, { error: 'not found' });
+}
+
 /* ---------- routes ---------- */
 const INDEX = path.join(__dirname, 'index.html');
 async function handle(req, res) {
@@ -131,6 +193,13 @@ async function handle(req, res) {
     return send(res, 200, fs.readFileSync(INDEX), 'text/html; charset=utf-8');
   }
   if (p === '/health') return send(res, 200, { ok: true });
+  const v = p.match(/^\/vendor\/([A-Za-z0-9._-]+\.mjs)$/);
+  if (v && req.method === 'GET') {
+    const f = path.join(VENDOR, v[1]);
+    if (!fs.existsSync(f)) return send(res, 404, { error: 'not found' });
+    res.writeHead(200, { ...SEC_HEADERS, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800' });
+    return fs.createReadStream(f).pipe(res);
+  }
   if (!p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
   if (req.method !== 'GET' && !sameOrigin(req)) return send(res, 403, { error: 'forbidden' });
 
@@ -172,6 +241,11 @@ async function handle(req, res) {
 
   if (p === '/api/movies' && req.method === 'GET') {
     return send(res, 200, '[' + q.movies.all(u.id).map((r) => r.value).join(',') + ']');
+  }
+  const a = p.match(/^\/api\/audio\/([^/]+)(?:\/(status|chunk|done))?$/);
+  if (a) {
+    if (!ID_OK.test(a[1])) return send(res, 400, { error: 'bad id' });
+    return audioRoute(req, res, u, a[1], a[2], url);
   }
   const m = p.match(/^\/api\/doc\/(.+)$/);
   if (m) {

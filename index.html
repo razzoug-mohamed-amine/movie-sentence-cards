@@ -229,6 +229,9 @@ body.playing .tabs{display:none}
 @media(max-width:600px){.mtop{flex-wrap:wrap}.mprog{flex-basis:calc(100% - 60px)}#mGo{flex:1}}
 .trbox{margin-top:14px}.trbox>summary{list-style:none;cursor:pointer;padding:12px 16px;border-radius:16px;background:var(--soft);border:2px solid var(--line);font-weight:700}.trbox>summary::-webkit-details-marker{display:none}
 .trbox>summary::after{content:"▾";float:right;color:var(--mute)}.trbox[open]>summary::after{content:"▴"}.trbox.need>summary{border-color:var(--sun,#ffc93c)}.trbox .trs{margin-top:8px}
+.auon{display:flex;align-items:center;gap:8px;font-weight:800;flex-basis:100%}.auon input{width:22px;height:22px;min-height:0}
+.aut{flex-basis:100%;padding:12px;border-radius:14px;background:var(--card);border:2px solid var(--line)}.aut .row b{align-self:center;min-width:56px;text-align:center}.sen.small{font-size:18px;margin:0 0 8px}
+#auBox .trs{flex-wrap:wrap}
 .trn{grid-column:1/-1;font-weight:800;margin-top:6px}.src{font-size:12px;font-weight:800;color:var(--mute);background:var(--soft);border-radius:10px;padding:1px 8px}
 .lv:has(.bubble){margin-top:26px}
 .pron{display:grid;gap:8px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px;background:var(--card)}
@@ -371,6 +374,7 @@ body.playing .tabs{display:none}
   <div class="row" id="mRenBox" hidden style="margin-top:10px"><input id="mRenIn" aria-label="New title" maxlength="80" style="flex:1;min-width:0"><button class="btn mint" id="mRenOk">Save</button><button class="btn ghost" id="mRenNo">Cancel</button></div>
   <div class="err" id="mDelAsk" hidden>Delete this movie and its progress? <div class="row" style="margin-top:8px"><button class="btn" id="mDelYes">Delete</button><button class="btn ghost" id="mDelNo">Keep it</button></div></div>
   <details class="trbox" id="trBox"><summary id="trSum">🌍 Translations</summary><div class="trs" id="trStatus" hidden></div></details><input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
+  <details class="trbox" id="auBox" hidden><summary id="auSum">🎧 Actor's voice</summary><div class="trs" id="auBody"></div></details><input type="file" id="auIn" accept="video/*,audio/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.m4a,.mp3,.aac" hidden>
   <div id="chapters"></div>
   <div class="err" id="mErr" hidden></div>
 </div></section>
@@ -442,7 +446,7 @@ const Store={col:null,q:{},api:false,user:'',
       this.local(k,body);if(k.startsWith('m-')){const ix=this.local('index')||[];if(!ix.includes(k)){ix.push(k);this.local('index',ix)}}
     }).catch(e=>e?.code==='login'?0:showErr(e?.code==='quota_exceeded'?'Storage is full. Delete a movie to make room.':'Could not save your progress just now.'));
     return this.q[k]=p},
-  async del(k){if(this.api)return this.call('DELETE','doc/'+encodeURIComponent(k));if(this.col)return this.col.doc(k).delete();this.local(k,null);this.local('index',(this.local('index')||[]).filter(x=>x!==k))},
+  async del(k){if(this.api){if(/^m-[a-z0-9]+$/i.test(k))fetch('api/audio/'+k.slice(2),{method:'DELETE',credentials:'same-origin'}).catch(()=>{});return this.call('DELETE','doc/'+encodeURIComponent(k))}if(this.col)return this.col.doc(k).delete();this.local(k,null);this.local('index',(this.local('index')||[]).filter(x=>x!==k))},
   async movies(){if(this.api)return this.call('GET','movies');if(this.col){const q=await this.col.where('kind','==','movie').get();return q.docs.map(d=>JSON.parse(JSON.stringify(d.data())))}return(this.local('index')||[]).map(k=>this.local(k)).filter(Boolean)}
 };
 function loginBox(signup,again){const box=$('#login');if(again&&!box.hidden)return;
@@ -483,14 +487,14 @@ function parseSubs(txt){
 const clean=t=>t.replace(/\[[^\]]*\]|\([^)]*\)|♪[^♪]*♪?|[♪#*]/g,' ').replace(/^\s*[A-Z][A-Z0-9 .'-]{1,20}:\s+/,'').replace(/\s+/g,' ').trim();
 const ENDS=/[.!?]["'”’)]*$/,ELL=/(\.\.\.|…)["'”’]*$/,ABBR=/^(mr|mrs|ms|dr|st|jr|sr|vs|mt|prof|lt|sgt|capt)\.$/i;
 function sentences(cues){
-  const out=[];let buf='',bs=0,last=-99;
+  const out=[];let buf='',bs=0,be=0,last=-99;
   const flush=()=>{const t=buf.replace(/\s+/g,' ').trim();buf='';if(!t)return;
     const parts=t.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g)||[t];let carry='';
     for(let p of parts){p=(carry?carry+' ':'')+p.trim();carry='';if(!/[a-z]/i.test(p))continue;
       const w=p.split(' ');
       if(ABBR.test(w[w.length-1])||w.length<=3||ELL.test(p)){carry=p;continue}
-      out.push({t:bs,en:p})}
-    if(carry){const prev=out[out.length-1];if(prev&&prev.t===bs&&carry.split(' ').length<=3&&!ELL.test(prev.en))prev.en+=' '+carry;else out.push({t:bs,en:carry})}};
+      out.push({t:bs,e:be,en:p})}
+    if(carry){const prev=out[out.length-1];if(prev&&prev.t===bs&&carry.split(' ').length<=3&&!ELL.test(prev.en))prev.en+=' '+carry;else out.push({t:bs,e:be,en:carry})}};
   for(const c of cues){
     const segs=[];let cur=[];
     for(const l0 of c.text.split('\n')){const l=l0.trim();if(!l)continue;if(/^[-–—]/.test(l)&&cur.length){segs.push(cur.join(' '));cur=[]}cur.push(l)}
@@ -500,7 +504,7 @@ function sentences(cues){
       const b=buf.trim();
       if(b&&(dash||j>0||c.s-last>2.5||b.length>180||(ENDS.test(b)&&!ELL.test(b))))flush();
       if(!buf.trim())bs=c.s;
-      buf+=' '+t.replace(/^(\.\.\.|…)\s*/,'');
+      buf+=' '+t.replace(/^(\.\.\.|…)\s*/,'');be=c.e;
     });
     last=c.e;
   }
@@ -510,7 +514,7 @@ function buildMovie(txt,title,len,lang){
   const lines=sentences(parseSubs(txt));
   if(lines.length<2)throw new Error('No dialogue was found in that file. Is it an .srt or .vtt subtitle file?');
   const id=Date.now().toString(36),L=len*60,parts={};
-  lines.forEach((l,i)=>{const n=Math.floor(l.t/L);(parts[n]||(parts[n]=[])).push({id:i,t:l.t,en:l.en,tr:'',note:'',box:0,due:0,seen:0})});
+  lines.forEach((l,i)=>{const n=Math.floor(l.t/L);(parts[n]||(parts[n]=[])).push({id:i,t:l.t,e:l.e,en:l.en,tr:'',note:'',box:0,due:0,seen:0})});
   const meta={kind:'movie',id,title:title||'Untitled movie',created:Date.now(),len,lang,total:lines.length,known:0,
     parts:Object.keys(parts).map(Number).sort((a,b)=>a-b).map(n=>({n,from:n*L,to:(n+1)*L,count:parts[n].length}))};
   return {meta,parts};
@@ -613,7 +617,7 @@ async function openMovie(m){trNote=pendNote;pendNote='';M=m;P={};chapN=null;show
   $('#chapters').innerHTML='<div class="wait"><div class="spin"></div>Loading your map…</div>';
   for(const p of m.parts){try{P[p.n]=(await Store.get(`p-${m.id}-${p.n}`))?.cards||[]}catch(e){P[p.n]=[]}migrate(P[p.n]);for(const c of P[p.n])if(c.learned&&c.kw)harvest(c,m,true)}
   if(bankPassed(m))saveBank();
-  renderMap();watchTranslations();
+  renderAu();renderMap();watchTranslations();
 }
 /* ---------- translation inbox: Claude translates whole chapters on request ---------- */
 let unsubs=[];
@@ -898,12 +902,79 @@ let mode='level',partN=0,lvIdx=null,cards=[],run=[],queue=[],cur=null,flipped=fa
 const opt={ear:false,auto:false};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('msc:opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('msc:opt',JSON.stringify(opt))}catch(e){}};
+/* ---------- the actor's voice: the film's sound, stored on your own server ---------- */
+const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false);
+let actorEl=null,actorFor='',actorStop=null,startsFor='',starts=[];
+function actorAudio(){const key=M.id+':'+(M.audio.at||0);if(actorFor!==key){actorEl?.pause();actorEl=new Audio(`api/audio/${M.id}?v=${M.audio.at||0}`);actorEl.preload='auto';actorFor=key}return actorEl}
+function findCard(text){if(cur&&cur.en===text)return cur;for(const p of M.parts)for(const c of P[p.n]||[])if(c.en===text)return c;return null}
+function lineEnd(c){if(c.e&&c.e>c.t)return Math.min(c.e,c.t+15);
+  const key=M.id+M.parts.map(p=>(P[p.n]||[]).length).join();if(startsFor!==key){starts=[...new Set(M.parts.flatMap(p=>(P[p.n]||[]).map(x=>x.t)))].sort((a,b)=>a-b);startsFor=key}
+  const nx=starts.find(t=>t>c.t+.05);return Math.min(nx??c.t+5,c.t+8)}
+function playSeg(a,b,rate){return new Promise(async ok=>{const el=actorAudio();actorStop?.();let done=false,iv,to;
+  const fin=()=>{if(done)return;done=true;clearInterval(iv);clearTimeout(to);el.pause();if(actorStop===fin)actorStop=null;ok()};actorStop=fin;
+  const off=M.audio.off||0,s0=Math.max(0,a+off-.2),e0=b+off+.3;
+  try{el.playbackRate=rate||1;el.currentTime=s0;await el.play()}catch(x){fin();return}
+  iv=setInterval(()=>{if(el.currentTime>=e0||el.ended)fin()},30);to=setTimeout(fin,(e0-s0)/(rate||1)*1000+5000)})}
+function makeVoice(base){return {
+  speak(t,o={}){const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];if(!actorOK())return base.speak(t,o);
+    return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playSeg(c.t,lineEnd(c),r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
+  stop(){actorStop?.();base.stop?.()}}}
+async function extractAudio(file,onP){
+  const MB=await import('./vendor/mediabunny.min.mjs');
+  const input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS});
+  const tr=await input.getPrimaryAudioTrack();if(!tr)throw new Error('This file has no sound track.');
+  const codec=tr.codec;
+  if(codec==='ac3'||codec==='eac3')(await import('./vendor/mediabunny-ac3.min.mjs')).registerAc3Decoder();
+  if(codec==='dts')(await import('./vendor/mediabunny-dts.min.mjs')).registerDtsDecoder();
+  if(!(await MB.canEncodeAudio('aac')))(await import('./vendor/mediabunny-aac-encoder.min.mjs')).registerAacEncoder();
+  const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:new MB.BufferTarget()});
+  const conv=await MB.Conversion.init({input,output,tracks:'primary',video:{discard:true},audio:{codec:'aac',bitrate:64e3,numberOfChannels:1,sampleRate:44100},showWarnings:false});
+  if(!conv.isValid)throw new Error(`This film's sound format (${codec||'unknown'}) can't be read in this browser. Try Chrome or Edge on a laptop.`);
+  conv.onProgress=p=>onP(p);await conv.execute();return new Uint8Array(output.target.buffer)}
+async function uploadAudio(id,bytes,onP){const CH=5*1024*1024;let at=0;
+  while(at<bytes.length){let tries=0;
+    for(;;){try{const r=await fetch(`api/audio/${id}/chunk?at=${at}`,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:bytes.subarray(at,at+CH)});
+        const j=await r.json().catch(()=>({}));if(r.ok||r.status===409){at=j.have??at;break}throw new Error(j.error||'Upload error '+r.status)}
+      catch(e){if(++tries>6)throw e;await wait(1500*tries)}}
+    onP(at/bytes.length)}
+  const r=await fetch(`api/audio/${id}/done?size=${bytes.length}`,{method:'POST',credentials:'same-origin'});if(!r.ok)throw new Error('The upload did not finish. Try again.')}
+let auJob=null;
+function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
+function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(!Store.api)return;const a=M.audio,b=$('#auBody');
+  $('#auSum').innerHTML='🎧 Actor\'s voice · '+(auJob?'<b>working…</b>':a?.size?(a.on===false?'Off':'✓ On'):'Not added');
+  if(auJob){b.innerHTML=`<span><b id="auMsg">${esc(auJob.msg)}</b></span><div class="mprog" style="grid-column:1/-1;flex-basis:100%"><i id="auBar" style="width:${Math.round(auJob.p*100)}%"></i></div><p class="note" style="margin:0">Keep this page open. The video itself is never uploaded, only its sound.</p>`;return}
+  if(!a?.size){b.innerHTML=`<span>Hear <b>the real actors</b> instead of the robot voice, on your laptop and your phone. Pick the film file (.mp4 or .mkv): the app takes <b>only the sound</b> out of it (about 50 MB for a 2-hour film) and saves it on your server. Do it on a laptop with Chrome or Edge. It takes a few minutes.</span>
+    <div class="row" style="margin:0"><button class="btn" id="auPick">Choose the film file</button></div>`;return}
+  const c=testCard(),off=a.off||0;
+  b.innerHTML=`<span>✓ The film's sound is on your server (${(a.size/1048576).toFixed(0)} MB). Every sentence of this movie plays with the actor's voice.</span>
+    <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the actor's voice</label>
+    <div class="aut"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice starts too early or too late, move it.</p>
+      <p class="sen small" id="auLine">“${esc(c?.en||'')}”</p>
+      <div class="row" style="margin:0"><button class="btn ghost" id="auTest">▶ Play</button><button class="btn ghost" id="auMinus">−0.5 s</button><b id="auOff">${off>0?'+':''}${off.toFixed(1)} s</b><button class="btn ghost" id="auPlus">+0.5 s</button><button class="btn ghost" id="auNext">Another line</button></div></div>
+    <div class="row" style="margin:0"><button class="link" id="auRe">Replace the audio</button><button class="link" id="auDel">Remove the audio</button></div>`;
+  b.dataset.ci=c?c.id:''}
+$('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='auPick'||t.id==='auRe')return $('#auIn').click();
+  const a=M.audio;if(!a)return;
+  if(t.id==='auTest'){const id=+$('#auBody').dataset.ci,c=M.parts.flatMap(p=>P[p.n]||[]).find(x=>x.id===id);if(c){const was=a.on;a.on=true;t.disabled=true;await playSeg(c.t,lineEnd(c),1);a.on=was;t.disabled=false}return}
+  if(t.id==='auMinus'||t.id==='auPlus'){a.off=Math.round(((a.off||0)+(t.id==='auPlus'?.5:-.5))*10)/10;Store.set('m-'+M.id,M);$('#auOff').textContent=(a.off>0?'+':'')+a.off.toFixed(1)+' s';return}
+  if(t.id==='auNext'){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>c.en.split(' ').length>=4);const c=cs[Math.floor(Math.random()*cs.length)];if(c){$('#auLine').textContent=`“${c.en}”`;$('#auBody').dataset.ci=c.id}return}
+  if(t.id==='auDel'){t.disabled=true;try{await fetch('api/audio/'+M.id,{method:'DELETE',credentials:'same-origin'});delete M.audio;Store.set('m-'+M.id,M);actorFor='';renderAu()}catch(x){t.disabled=false}}});
+$('#auBox').addEventListener('change',e=>{if(e.target.id==='auOn'){M.audio.on=e.target.checked;Store.set('m-'+M.id,M);renderAu()}});
+$('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||auJob)return;const mv=M;
+  const set=(msg,p)=>{auJob={msg,p};if(M===mv){const m=$('#auMsg'),bar=$('#auBar');if(m&&bar){m.textContent=msg;bar.style.width=Math.round(p*100)+'%'}else renderAu()}};
+  try{set('Taking the sound out of the film… 0%',0);
+    const bytes=await extractAudio(f,p=>set(`Taking the sound out of the film… ${Math.round(p*100)}%`,p*.8));
+    set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… 0%`,.8);
+    await uploadAudio(mv.id,bytes,p=>set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… ${Math.round(p*100)}%`,.8+p*.2));
+    mv.audio={size:bytes.length,on:true,off:mv.audio?.off||0,at:Date.now(),file:f.name};await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast('The actor\'s voice is ready!')}
+  catch(x){auJob=null;if(M===mv){renderAu();$('#auBox').open=true;showErr('Could not add the audio: '+(x.message||x))}}};
 function webTTS(){if(!('speechSynthesis' in window))return null;const S=speechSynthesis;let v=null;
   const pick=()=>{const vs=S.getVoices().filter(x=>/^en([-_]|$)/i.test(x.lang));v=vs.find(x=>/en.US/i.test(x.lang)&&/google|natural|samantha|aria|jenny/i.test(x.name))||vs.find(x=>/en.US/i.test(x.lang))||vs[0]||null};
   pick();S.addEventListener?.('voiceschanged',pick);
   const one=(text,rate)=>new Promise(ok=>{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(v)u.voice=v;u.rate=rate||1;u.onend=u.onerror=()=>ok();S.speak(u)});
   return {speak(t,o={}){S.cancel();const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];return list.reduce((p,x)=>p.then(()=>one(x.text,x.rate||o.rate)),Promise.resolve())},stop(){S.cancel()}}}
-let tts=null;use('tts').then(t=>{tts=t||webTTS();t=tts;if(!t)$('#tEar').hidden=$('#tAuto').hidden=true});
+let tts=null,baseTts=null;use('tts').then(t=>{baseTts=t||webTTS();tts=baseTts?makeVoice(baseTts):null;t=tts;if(!t)$('#tEar').hidden=$('#tAuto').hidden=true});
 function syncToggles(){$('#tEar').setAttribute('aria-pressed',opt.ear);$('#tAuto').setAttribute('aria-pressed',opt.auto)}
 for(const [id,k] of [['#tEar','ear'],['#tAuto','auto']])$(id).onclick=()=>{opt[k]=!opt[k];saveOpt();syncToggles();if(cur&&!flipped)render()};
 function say(rate){if(!tts||!cur)return;tts.speak(cur.en,{rate:rate||1,language:'en'}).catch(()=>{})}

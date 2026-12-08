@@ -3,6 +3,7 @@ FROM node:22-alpine
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data NODE_NO_WARNINGS=1
 WORKDIR /app
 COPY package.json server.js index.html ./
+COPY vendor ./vendor
 RUN mkdir -p /data && chown -R node:node /data
 USER node
 VOLUME ["/data"]
