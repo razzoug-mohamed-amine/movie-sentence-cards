@@ -1463,6 +1463,9 @@ $('#outBtn').onclick=logout;$('#expBtn').onclick=exportAll;$('#impBtn').onclick=
 $('#impIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importAll(f)};$('#bankBack').onclick=goPractice;
 
 $('#leave').onclick=leave;
+{let lastY=Math.max(0,scrollY),off=0;const bar=document.querySelector('.appbar');
+  addEventListener('scroll',()=>{const y=Math.max(0,scrollY),h=bar.offsetHeight;
+    off=y<=0?0:Math.min(0,Math.max(-h,off-(y-lastY)));bar.style.top=off+'px';lastY=y},{passive:true})}
 document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
   if(mode==='scene'||mode==='drill'||mode==='phr'||mode==='watch')return;
   if(mode==='filter'){if(e.key==='1')sortCard('u');else if(e.key==='2')sortCard('w');else if(e.key==='3')sortCard('k');else if(e.key==='z'||e.key==='Backspace')undoF();return}
