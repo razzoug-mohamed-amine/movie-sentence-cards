@@ -1240,7 +1240,7 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(box.hidden)re
       <div class="row" style="margin:0"><button class="btn sun" id="seOpen">🎚 Open the sync editor</button></div></div>
     ${sg?`<div class="aut"><b>⏱ Time the lines yourself (always exact)</b><p class="note" style="margin:2px 0 8px">The song plays once and you press Space each time a new line starts. Takes as long as the song.${a.heard?.by==='you'?' '+esc(syncNote({heard:true})):''}</p>
       <div class="row" style="margin:0"><button class="btn mint" id="tlStart">⏱ ${a.heard?.by==='you'?'Time them again':'Time the lines'}</button></div></div>`:''}
-    <div class="aut"><b>🎧 Sync by listening (best)</b><p class="note" style="margin:2px 0 8px">${a.heard?esc(a.heard.fail?`I heard ${a.heard.n} words but couldn't match them with the ${sg?'lyrics':'subtitles'}. Is it the same version?`:syncNote({heard:true})):`The app listens to every ${sg?'sung':'spoken'} word on this computer and finds each line exactly. Keep this page open. A song takes about a minute, a film can take a while${navigator.gpu?'':' (faster in Chrome or Edge)'}.`}</p>
+    <div class="aut"><b>🎧 Sync by listening (best)</b><p class="note" style="margin:2px 0 8px">${a.heard?esc(a.heard.fail?`I heard ${a.heard.n} words but couldn't match them with the ${sg?'lyrics':'subtitles'}. Is it the same version?`:syncNote({heard:true})):`It runs by itself when you add the audio. The app listens to every ${sg?'sung':'spoken'} word on this computer and finds each line exactly. Keep this page open. A song takes about a minute, a film can take a while${navigator.gpu?'':' (faster in Chrome or Edge)'}.`}</p>
       <div class="row" style="margin:0"><button class="btn sun" id="auListen">🎧 ${a.heard?'Listen again':'Sync by listening'}</button></div></div>
     <div class="aut" ${sg?'hidden':''}><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auSync">🔄 ${a.syncTried?'Sync again':'Sync automatically'}</button></div></div>
@@ -1248,6 +1248,7 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(box.hidden)re
       <p class="sen small" id="auLine">“${esc(c?.en||'')}”</p>
       <div class="row" style="margin:0 0 8px"><button class="btn sun" id="tapGo">👆 Sync by tapping</button></div><p class="note" style="margin:0 0 8px">The easiest fix: the ${sg?'song':'film'} plays and you tap when you hear the line start. 3 taps and it's done.</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auTest">▶ Play</button><button class="btn ghost" id="auMinus">−0.5 s</button><b id="auOff">${off>0?'+':''}${off.toFixed(1)} s</b><button class="btn ghost" id="auPlus">+0.5 s</button><button class="btn ghost" id="auNext">Another line</button></div></div>
+    ${a.ex&&Object.keys(a.ex).length?`<div class="row" style="margin:0 0 6px"><button class="btn ghost" id="auDl">⬇ Download the synced ${sg?'lyrics (.lrc)':'subtitles (.srt)'}</button></div>`:''}
     <div class="row" style="margin:0"><button class="link" id="auRe">Replace the audio</button><button class="link" id="auDel">Remove the audio</button></div>`;
   b.dataset.ci=c?c.id:''}
 $('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
@@ -1266,6 +1267,10 @@ $('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button'
     catch(x){console.error(x);auJob=null;if(M===mv){renderAu();showErr('Could not listen: '+(x.message||x))}}return}
   if(t.id==='tlStart'){tapEnd();return startTimeLines()}
   if(t.id==='seOpen')return startEditor();
+  if(t.id==='auDl'){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>a.ex?.[c.id]).sort((x,y)=>lineStart(x)-lineStart(y));
+    const lrcT=x=>`${String(Math.floor(x/60)).padStart(2,'0')}:${(x%60).toFixed(2).padStart(5,'0')}`;
+    const txt=M.song?`[ti:${M.title}]\n`+cs.map(c=>`[${lrcT(lineStart(c))}]${c.en}`).join('\n')+'\n':cs.map((c,i)=>`${i+1}\n${srtTime(lineStart(c))} --> ${srtTime(lineStop(c))}\n${c.en}`).join('\n\n')+'\n';
+    const url=URL.createObjectURL(new Blob([txt],{type:'text/plain'})),l=document.createElement('a');l.href=url;l.download=M.title.replace(/[\\/:*?"<>|]+/g,' ').trim()+(M.song?' (synced).lrc':' (synced).srt');document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);return}
   if(t.id==='tapGo')return tapStart();
   if(t.id==='tapNow')return tapNow();
   if(t.id==='tapEarly')return tapPlay(25);
@@ -1280,7 +1285,8 @@ $('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
     set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… 0%`,.8);
     await uploadAudio(mv.id,bytes,p=>set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… ${Math.round(p*100)}%`,.8+p*.2));
     mv.audio={size:bytes.length,on:true,off:0,at:Date.now(),file:f.name};await Store.set('m-'+mv.id,mv);
-    let y=null;if(!mv.song)try{y=await autoSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn(x)}
+    let y=null;try{y=await listenSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn('listen',x)}
+    if(!y&&!mv.song)try{y=await autoSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn(x)}
     await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast(y?'Ready and synced!':mv.song?'The singer\'s voice is ready!':'The actor\'s voice is ready!')}
   catch(x){auJob=null;if(M===mv){renderAu();$('#auBox').open=true;showErr('Could not add the audio: '+(x.message||x))}}};
 function webTTS(){if(!('speechSynthesis' in window))return null;const S=speechSynthesis;let v=null;
