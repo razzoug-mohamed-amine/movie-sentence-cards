@@ -1031,7 +1031,7 @@ const opt={ear:false,auto:false};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('msc:opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('msc:opt',JSON.stringify(opt))}catch(e){}};
 /* ---------- the actor's voice: the film's sound, stored on your own server ---------- */
-const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false&&!(M.song&&!M.timed));
+const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false);
 let actorEl=null,actorFor='',actorStop=null,startsFor='',starts=[];
 function actorAudio(){const key=M.id+':'+(M.audio.at||0);if(actorFor!==key){actorEl?.pause();actorEl=new Audio(`api/audio/${M.id}?v=${M.audio.at||0}`);actorEl.preload='auto';actorFor=key}return actorEl}
 function findCard(text){if(cur&&cur.en===text)return cur;for(const p of M.parts)for(const c of P[p.n]||[])if(c.en===text)return c;return null}
@@ -1043,7 +1043,7 @@ function playSeg(a,b,rate){return new Promise(async ok=>{const el=actorAudio();a
   const off=M.audio.off||0,s0=Math.max(0,a+off-.2),e0=b+off+.3;
   try{el.playbackRate=rate||1;el.currentTime=s0;await el.play()}catch(x){fin();return}
   iv=setInterval(()=>{if(el.currentTime>=e0||el.ended)fin()},30);to=setTimeout(fin,(e0-s0)/(rate||1)*1000+5000)})}
-function playCard(c,r){const x=M.audio?.ex?.[c.id];return x?playSeg(x[0],x[1],r):playSeg(mapT(c.t),mapT(lineEnd(c)),r)}
+function playCard(c,r){const x=M.audio?.ex?.[c.id];if(x)return playSeg(x[0],x[1],r);if(M.song&&(!M.timed||M.audio?.heard))return baseTts?.speak(c.en,{language:'en',rate:r});return playSeg(mapT(c.t),mapT(lineEnd(c)),r)}
 function makeVoice(base){return {
   speak(t,o={}){const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];if(!actorOK())return base.speak(t,o);
     return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playCard(c,r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
@@ -1180,8 +1180,21 @@ function alignWords(cards,W){// returns {k:[[t,off]], ex:{id:[s,e]}, found} or n
     if(first<0||fx>2||W[last].e-W[first].s>1.5+m*.8)continue;// scattered words: not this line
     ex[c.id]=[+Math.max(0,W[first].s-.33*fx).toFixed(2),+(Math.max(W[last].e,W[first].s+.3)+.33*(m-1-lx)).toFixed(2)];found++}
   return {k,ex,found,total:cs.length,anchors:an.length}}
+// songs: lyrics files often come from another version of the song, so don't trust their times.
+// Walk through the lyrics in order and find each line in what was heard, always moving forward.
+function alignSong(cards,W){const tok=c=>norm(c.en).split(' ').filter(Boolean);const cs=cards.slice().sort((a,b)=>a.t-b.t);const ex={};let ptr=0,found=0;
+  for(const c of cs){const t=tok(c),m=t.length;if(!m)continue;const win=[];for(let i=ptr;i<W.length&&win.length<m*3+30;i++)win.push(i);if(!win.length)break;
+    const nW=win.length,D=Array.from({length:m+1},()=>new Uint16Array(nW+1));
+    for(let x=1;x<=m;x++)for(let y=1;y<=nW;y++)D[x][y]=wEq(t[x-1],W[win[y-1]].w)?D[x-1][y-1]+1:Math.max(D[x-1][y],D[x][y-1]);
+    if(D[m][nW]<(m<=2?m:Math.max(2,Math.ceil(m*.6))))continue;
+    // earliest place where the line is complete enough
+    let y0=1;while(y0<nW&&D[m][y0]<D[m][nW])y0++;
+    let x=m,y=y0,first=-1,last=-1,fx=0,lx=0;while(x&&y){if(wEq(t[x-1],W[win[y-1]].w)&&D[x][y]===D[x-1][y-1]+1){if(last<0){last=win[y-1];lx=x-1}first=win[y-1];fx=x-1;x--;y--}else if(D[x-1][y]>=D[x][y-1])x--;else y--}
+    if(first<0||fx>2||W[last].e-W[first].s>3+m*1.2)continue;
+    ex[c.id]=[+Math.max(0,W[first].s-.4*fx).toFixed(2),+(Math.max(W[last].e,W[first].s+.3)+.4*(m-1-lx)).toFixed(2)];found++;ptr=last+1}
+  return found?{k:[[0,0]],ex,found,total:cs.length,anchors:found}:null}
 async function listenSync(mv,blob,set){const W=await hearWords(blob,set);set('Finding every line among the words…',.98);await wait(0);
-  const r=alignWords(mv.parts.flatMap(p=>P[p.n]||[]),W);mv.audio.syncTried=Date.now();
+  const cs=mv.parts.flatMap(p=>P[p.n]||[]),r=mv.song?alignSong(cs,W):alignWords(cs,W);mv.audio.syncTried=Date.now();
   if(!r){mv.audio.heard={n:W.length,at:Date.now(),fail:true};return null}
   mv.audio.sync={s:1,k:r.k,heard:true,at:Date.now()};mv.audio.ex=r.ex;mv.audio.off=0;mv.audio.heard={n:W.length,found:r.found,total:r.total,at:Date.now()};return r}
 let auJob=null,tap=null;
@@ -1206,10 +1219,10 @@ function tapNow(){if(!tap||!actorEl||actorEl.paused)return;const c=tap.lines[tap
   M.audio.sync={s:sc,k:[[0,+o.toFixed(2)]],tap:true,at:Date.now()};delete M.audio.ex;delete M.audio.heard;M.audio.syncTried=Date.now();M.audio.off=0;Store.set('m-'+M.id,M);tap=null;renderAu();$('#auBox').open=true;
   toast(bad?'Synced, but your taps didn\'t agree':'Synced!',bad);if(bad)showErr('Your 3 taps were far apart. The film may have cut scenes: try “Sync by tapping” again, or use the ±0.5 s buttons.')}
 function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
-function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.timed);if(box.hidden)return;const a=M.audio,b=$('#auBody'),sg=!!M.song;
+function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(box.hidden)return;const a=M.audio,b=$('#auBody'),sg=!!M.song;
   $('#auSum').innerHTML=(sg?'🎤 Singer\'s voice · ':'🎧 Actor\'s voice · ')+(auJob?'<b>working…</b>':a?.size?(a.on===false?'Off':'✓ On'):'Not added');
   if(auJob){b.innerHTML=`<span><b id="auMsg">${esc(auJob.msg)}</b></span><div class="mprog" style="grid-column:1/-1;flex-basis:100%"><i id="auBar" style="width:${Math.round(auJob.p*100)}%"></i></div><p class="note" style="margin:0">Keep this page open. The video itself is never uploaded, only its sound.</p>`;return}
-  if(!a?.size&&sg){b.innerHTML=`<span>Hear <b>the singer</b> sing each line. Pick the song file (.mp3 or .m4a): it is saved on your server. Use the same version of the song as the lyrics file.</span>
+  if(!a?.size&&sg){b.innerHTML=`<span>Hear <b>the singer</b> sing each line. Pick the song file (.mp3 or .m4a): it is saved on your server. Then press <b>Sync by listening</b>: the app finds every line in the song by itself, even if your lyrics file is from another version.</span>
     <div class="row" style="margin:0"><button class="btn" id="auPick">Choose the song file</button></div>`;return}
   if(!a?.size){b.innerHTML=`<span>Hear <b>the real actors</b> instead of the robot voice, on your laptop and your phone. Pick the film file (.mp4 or .mkv): the app takes <b>only the sound</b> out of it (about 50 MB for a 2-hour film) and saves it on your server. Do it on a laptop with Chrome or Edge. It takes a few minutes.</span>
     <div class="row" style="margin:0"><button class="btn" id="auPick">Choose the film file</button></div>`;return}
