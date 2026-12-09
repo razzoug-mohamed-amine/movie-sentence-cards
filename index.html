@@ -278,7 +278,7 @@ body.playing .tabs{display:none}
 .sedp input[type=range]{width:100%;margin:8px 0 4px}.sedp .row{margin:6px 0 0;justify-content:center}.sedp .tm{font:600 20px Fredoka,sans-serif;text-align:center}
 .sedl{display:grid;gap:6px;margin-top:10px}
 .sedr{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;padding:10px 12px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
-.sedr.now{border-color:#22c493;background:light-dark(#e9fbf4,#16302a)}.sedr.set .st{color:#22c493}
+.sedr.guess .st{color:#f28b2f}.sedr.now{border-color:#22c493;background:light-dark(#e9fbf4,#16302a)}.sedr.set .st{color:#22c493}
 .sedr .st{font:600 15px Fredoka,sans-serif;color:var(--mute)}.sedr .tx{font-size:16px;line-height:1.35}
 .sedr .bt{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.sedr .bt button{min-height:34px;padding:4px 10px;font-size:14px}
 </style>
@@ -1134,7 +1134,7 @@ function mapT(t){const y=M.audio?.sync;if(!y)return t;const k=y.k;let off=k[0][1
   return t*y.s+off}
 function subIntervals(){const seen=new Set(),out=[];for(const p of M.parts)for(const c of P[p.n]||[]){const e=lineEnd(c),key=c.t+':'+e;if(seen.has(key))continue;seen.add(key);out.push([c.t,Math.max(c.t+.3,e)])}
   return out.sort((a,b)=>a[0]-b[0])}
-function syncNote(y){if(y?.heard&&M.audio?.heard?.by==='you')return `Timed by you: ${M.audio.heard.found} of ${M.audio.heard.total} lines.`;if(y?.heard){const h=M.audio?.heard;return `Synced by listening to the words: ${h?.found||0} of ${h?.total||0} lines found exactly.${h&&h.found<h.total*.5?' Few lines found: is it the same version?':''}`}if(y?.tap)return `Synced with your taps${y.s!==1?' (speed fixed too)':''}.`;if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
+function syncNote(y){if(y?.heard&&M.audio?.heard?.by==='you')return `Timed by you: ${M.audio.heard.found} of ${M.audio.heard.total} lines.`;if(y?.heard){const h=M.audio?.heard;return `Synced by listening to the words: ${h?.found||0} of ${h?.total||0} lines found exactly.${h&&h.total>h.found&&M.song?` The other ${h.total-h.found} are placed between them (orange in the Sync editor): check those.`:''}${h&&h.found<h.total*.3?' Few lines found: is it the same version?':''}`}if(y?.tap)return `Synced with your taps${y.s!==1?' (speed fixed too)':''}.`;if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
   const parts=[`the subtitles were ${Math.abs(y.g).toFixed(1)} s ${y.g>=0?'early':'late'}`];if(y.s!==1)parts.push('the film runs at a different speed');if(y.jumps)parts.push(`${y.jumps} place${y.jumps>1?'s':''} where a scene is cut or added`);
   return 'Synced automatically: '+parts.join(', ')+'. All fixed.'}
 async function autoSync(mv,blob,set){const z=await speechEnvelope(blob,p=>set(`Listening to the film to sync the subtitles… ${Math.round(p*100)}%`,p));
@@ -1161,7 +1161,7 @@ async function hearWords(blob,set){const MB=await import('./vendor/mediabunny.mi
     // linear resampling to 16 kHz; pos is the read position inside this sample block
     while(pos<k-1){const i=Math.floor(pos),f=pos-i,a=i<0?prev:src[i];buf[n++]=a*(1-f)+src[i+1]*f;pos+=step;if(n===WIN)await flush(false)}pos-=k;prev=src[k-1]}
   await flush(true);return words}
-const wEq=(a,b)=>a===b||(a.length>=4&&b.length>=4&&lev(a,b)<=1);
+const wEq=(a,b)=>a===b||(a.length>=4&&b.length>=4&&lev(a,b)<=(Math.min(a.length,b.length)>=7?2:1))||(a.length>=5&&b.length>=5&&a.slice(0,4)===b.slice(0,4));
 function alignWords(cards,W){// returns {k:[[t,off]], ex:{id:[s,e]}, found} or null
   const tok=c=>norm(c.en).split(' ').filter(Boolean);const tri=new Map(),ctri=new Map();
   for(let i=0;i+2<W.length;i++){const k=W[i].w+' '+W[i+1].w+' '+W[i+2].w;tri.set(k,tri.has(k)?-1:i)}
@@ -1189,17 +1189,23 @@ function alignWords(cards,W){// returns {k:[[t,off]], ex:{id:[s,e]}, found} or n
   return {k,ex,found,total:cs.length,anchors:an.length}}
 // songs: lyrics files often come from another version of the song, so don't trust their times.
 // Walk through the lyrics in order and find each line in what was heard, always moving forward.
-function alignSong(cards,W){const tok=c=>norm(c.en).split(' ').filter(Boolean);const cs=cards.slice().sort((a,b)=>a.t-b.t);const ex={};let ptr=0,found=0;
-  for(const c of cs){const t=tok(c),m=t.length;if(!m)continue;const win=[];for(let i=ptr;i<W.length&&win.length<m*3+30;i++)win.push(i);if(!win.length)break;
-    const nW=win.length,D=Array.from({length:m+1},()=>new Uint16Array(nW+1));
-    for(let x=1;x<=m;x++)for(let y=1;y<=nW;y++)D[x][y]=wEq(t[x-1],W[win[y-1]].w)?D[x-1][y-1]+1:Math.max(D[x-1][y],D[x][y-1]);
-    if(D[m][nW]<(m<=2?m:Math.max(2,Math.ceil(m*.6))))continue;
-    // earliest place where the line is complete enough
-    let y0=1;while(y0<nW&&D[m][y0]<D[m][nW])y0++;
-    let x=m,y=y0,first=-1,last=-1,fx=0,lx=0;while(x&&y){if(wEq(t[x-1],W[win[y-1]].w)&&D[x][y]===D[x-1][y-1]+1){if(last<0){last=win[y-1];lx=x-1}first=win[y-1];fx=x-1;x--;y--}else if(D[x-1][y]>=D[x][y-1])x--;else y--}
-    if(first<0||fx>2||W[last].e-W[first].s>3+m*1.2)continue;
-    ex[c.id]=[+Math.max(0,W[first].s-.4*fx).toFixed(2),+(Math.max(W[last].e,W[first].s+.3)+.4*(m-1-lx)).toFixed(2)];found++;ptr=last+1}
-  return found?{k:[[0,0]],ex,found,total:cs.length,anchors:found}:null}
+function alignSong(cards,W){const tok=c=>norm(c.en).split(' ').filter(Boolean);const cs=cards.slice().sort((a,b)=>a.t-b.t);const ex={};let found=0;
+  // one alignment for the whole song: all lyric words in order against all heard words in order (nothing can jump ahead)
+  const seq=[];cs.forEach((c,ci)=>tok(c).forEach((w,j)=>seq.push({w,ci,j})));const n=seq.length,m=W.length;if(!n||!m)return null;
+  const D=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let x=1;x<=n;x++){const a=seq[x-1].w,row=D[x],up=D[x-1];for(let y=1;y<=m;y++)row[y]=wEq(a,W[y-1].w)?up[y-1]+1:Math.max(up[y],row[y-1])}
+  const hit=cs.map(()=>[]);let x=n,y=m;while(x&&y){if(wEq(seq[x-1].w,W[y-1].w)&&D[x][y]===D[x-1][y-1]+1){hit[seq[x-1].ci].unshift([seq[x-1].j,y-1]);x--;y--}else if(D[x-1][y]>=D[x][y-1])x--;else y--}
+  cs.forEach((c,ci)=>{const h=hit[ci],len=tok(c).length,thr=len<=2?len:Math.max(2,Math.ceil(len*.5));if(h.length<thr)return;
+    const [fx,first]=h[0],[lx,last]=h[h.length-1];if(fx>3||W[last].e-W[first].s>3+len*1.2)return;
+    ex[c.id]=[+Math.max(0,W[first].s-.4*fx).toFixed(2),+(Math.max(W[last].e,W[first].s+.3)+.4*(len-1-lx)).toFixed(2)];found++});
+  if(!found)return null;
+  // lines not heard clearly: place them between their found neighbours, by length (marked as a guess)
+  const wc=c=>Math.max(1,tok(c).length);let i=0;
+  while(i<cs.length){if(ex[cs[i].id]){i++;continue}let j=i;while(j<cs.length&&!ex[cs[j].id])j++;
+    const pv=i>0?ex[cs[i-1].id]:null,nx=j<cs.length?ex[cs[j].id]:null,run=cs.slice(i,j),need=run.reduce((a,c)=>a+wc(c)*.45+.6,0);
+    let a=pv?pv[1]+.2:Math.max(0,(nx?nx[0]:0)-need-.2),b=nx?nx[0]-.2:a+need;if(b-a<need*.5)b=a+need;const sc=(b-a)/need;
+    for(const c of run){const d=(wc(c)*.45+.6)*sc;ex[c.id]=[+a.toFixed(2),+(a+d-.1).toFixed(2),1];a+=d}i=j}
+  return {k:[[0,0]],ex,found,total:cs.length,anchors:found}}
 async function listenSync(mv,blob,set){const W=await hearWords(blob,set);set('Finding every line among the words…',.98);await wait(0);
   const cs=mv.parts.flatMap(p=>P[p.n]||[]),r=mv.song?alignSong(cs,W):alignWords(cs,W);mv.audio.syncTried=Date.now();
   if(!r){mv.audio.heard={n:W.length,at:Date.now(),fail:true};return null}
@@ -1818,7 +1824,7 @@ function seMove(k,d){M.audio.ex=M.audio.ex||{};const upto=se.shift?se.cs.length:
   for(let j=k;j<upto;j++){const c=se.cs[j],a=lineStart(c),b=lineStop(c);M.audio.ex[c.id]=[+Math.max(0,a+d).toFixed(2),+Math.max(a+d+.3,b+d).toFixed(2)]}
   M.audio.heard={found:Object.keys(M.audio.ex).length,total:se.cs.length,by:'you',at:Date.now()};M.audio.syncTried=Date.now()}
 let seT;function seSave(){clearTimeout(seT);seT=setTimeout(()=>Store.set('m-'+M.id,M),600)}
-function seTimes(){document.querySelectorAll('#seList .sedr').forEach(r=>{const c=se.cs[+r.dataset.k];r.querySelector('.st').textContent=mmss(lineStart(c))+(lineStart(c)%1).toFixed(1).slice(1);r.classList.toggle('set',!!M.audio.ex?.[c.id])})}
+function seTimes(){document.querySelectorAll('#seList .sedr').forEach(r=>{const c=se.cs[+r.dataset.k];r.querySelector('.st').textContent=mmss(lineStart(c))+(lineStart(c)%1).toFixed(1).slice(1);r.classList.toggle('set',!!M.audio.ex?.[c.id]&&!M.audio.ex[c.id][2]);r.classList.toggle('guess',!!M.audio.ex?.[c.id]?.[2])})}
 function seUi(){const el=actorEl;if(!el)return;const t=el.currentTime||0;$('#seT')&&($('#seT').textContent=mmss(t)+(el.duration?' / '+mmss(el.duration):''));
   const bar=$('#seBar');if(bar&&el.duration&&document.activeElement!==bar)bar.value=Math.round(1000*t/el.duration);
   $('#sePlay')&&($('#sePlay').textContent=el.paused?'▶ Start':'⏸ Stop');
