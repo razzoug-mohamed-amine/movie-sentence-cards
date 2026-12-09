@@ -917,7 +917,7 @@ function playSeg(a,b,rate){return new Promise(async ok=>{const el=actorAudio();a
   iv=setInterval(()=>{if(el.currentTime>=e0||el.ended)fin()},30);to=setTimeout(fin,(e0-s0)/(rate||1)*1000+5000)})}
 function makeVoice(base){return {
   speak(t,o={}){const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];if(!actorOK())return base.speak(t,o);
-    return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playSeg(c.t,lineEnd(c),r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
+    return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playSeg(mapT(c.t),mapT(lineEnd(c)),r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
   stop(){actorStop?.();base.stop?.()}}}
 async function extractAudio(file,onP){
   const MB=await import('./vendor/mediabunny.min.mjs');
@@ -938,6 +938,71 @@ async function uploadAudio(id,bytes,onP){const CH=5*1024*1024;let at=0;
       catch(e){if(++tries>6)throw e;await wait(1500*tries)}}
     onP(at/bytes.length)}
   const r=await fetch(`api/audio/${id}/done?size=${bytes.length}`,{method:'POST',credentials:'same-origin'});if(!r.ok)throw new Error('The upload did not finish. Try again.')}
+/* ---------- automatic sync: line the subtitles up with where people talk in the film ---------- */
+const FR=.05;// one frame = 50 ms
+async function speechEnvelope(blob,onP){const MB=await import('./vendor/mediabunny.min.mjs');
+  const input=new MB.Input({source:new MB.BlobSource(blob),formats:MB.ALL_FORMATS});const tr=await input.getPrimaryAudioTrack();if(!tr)throw new Error('No sound found.');
+  const dur=await input.computeDuration(),N=Math.ceil(dur/FR)+2,sum=new Float64Array(N),cnt=new Uint32Array(N);let buf=null,prev=0,lastP=0;
+  for await(const smp of new MB.AudioSampleSink(tr).samples()){const n=smp.numberOfFrames,sr=smp.sampleRate,t0=smp.timestamp;
+    if(!buf||buf.length<n)buf=new Float32Array(n);smp.copyTo(buf,{planeIndex:0,format:'f32-planar',frameCount:n});smp.close();
+    let k=Math.floor(t0/FR),next=(k+1)*FR;const dt=1/sr;let t=t0;
+    for(let i=0;i<n;i++,t+=dt){if(t>=next){k=Math.floor(t/FR);next=(k+1)*FR}const x=buf[i]-.95*prev;prev=buf[i];if(k>=0&&k<N){sum[k]+=x*x;cnt[k]++}}
+    if(t0-lastP>20){lastP=t0;onP(Math.min(1,t0/dur));await wait(0)}}
+  const e=new Float32Array(N);for(let k=0;k<N;k++)e[k]=Math.log(1e-9+(cnt[k]?sum[k]/cnt[k]:0));
+  // compare each moment with the 20 seconds around it, so loud music scenes don't count as talking
+  const W=200,ps=new Float64Array(N+1),ps2=new Float64Array(N+1);for(let i=0;i<N;i++){ps[i+1]=ps[i]+e[i];ps2[i+1]=ps2[i]+e[i]*e[i]}
+  const z=new Float32Array(N);for(let i=0;i<N;i++){const a=Math.max(0,i-W),b=Math.min(N,i+W+1),m=(ps[b]-ps[a])/(b-a),v=Math.max(1e-6,(ps2[b]-ps2[a])/(b-a)-m*m);z[i]=Math.max(-3,Math.min(3,(e[i]-m)/Math.sqrt(v)))}
+  return z}
+function fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const u=i+j,v=u+len/2,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+function syncSubs(z,ivs){// ivs: [[start,end]] in subtitle time. Returns {s,k:[[t,off]],z,jumps} or null
+  const N=z.length,MAXL=Math.round(60/FR);let PN=1;while(PN<N+2*MAXL)PN<<=1;
+  const zr=new Float64Array(PN),zi=new Float64Array(PN);zr.set(z);fft(zr,zi,false);
+  const SCALES=[1,25/23.976,23.976/25,24/23.976,23.976/24,25/24,24/25];let best=null;const all=[];
+  for(const sc of SCALES){const u=new Float64Array(PN);for(const [a,b] of ivs){const A=Math.max(0,Math.round(a*sc/FR)),B=Math.min(N,Math.round(b*sc/FR));for(let j=A;j<B;j++)u[j]=1}
+    let mu=0;for(let j=0;j<N;j++)mu+=u[j];mu/=N;for(let j=0;j<N;j++)u[j]-=mu;
+    const ui=new Float64Array(PN);fft(u,ui,false);const cr=new Float64Array(PN),ci=new Float64Array(PN);
+    for(let i=0;i<PN;i++){cr[i]=zr[i]*u[i]+zi[i]*ui[i];ci[i]=zi[i]*u[i]-zr[i]*ui[i]}fft(cr,ci,true);
+    const at=L=>cr[(L+PN)%PN];let pk=-Infinity,pL=0,sum=0,sum2=0,n=0;
+    for(let L=-MAXL;L<=MAXL;L++){const v=at(L);sum+=v;sum2+=v*v;n++;if(v>pk){pk=v;pL=L}}
+    const m=sum/n,sd=Math.sqrt(Math.max(1e-9,sum2/n-m*m)),zs=(pk-m)/sd;all.push({sc,L:pL,zs});if(!best||zs>best.zs)best={sc,L:pL,zs}}
+  // trust it only if it stands out from the other speeds (near-equal speeds don't count as rivals)
+  const rival=Math.max(0,...all.filter(r=>Math.abs(r.sc/best.sc-1)>.003).map(r=>r.zs));
+  if(!(best.zs>=5||(best.zs>=3.3&&best.zs>=1.25*rival)))return null;
+  // then chapter by chapter: small windows find cut or added scenes
+  const pz=new Float64Array(N+1);for(let i=0;i<N;i++)pz[i+1]=pz[i]+z[i];const S=(a,b)=>{a=Math.max(0,Math.min(N,a));b=Math.max(0,Math.min(N,b));return b>a?pz[b]-pz[a]:0};
+  const end=ivs.length?ivs[ivs.length-1][1]:0,WIN=240,STEP=120,R=Math.round(12/FR),k=[];
+  for(let w0=0;w0<end;w0+=STEP){const w1=w0+WIN,iv=ivs.filter(([a,b])=>a>=w0&&b<=w1);if(iv.length<8)continue;
+    const fr=iv.map(([a,b])=>[Math.round(a*best.sc/FR),Math.round(b*best.sc/FR)]),A=Math.round(w0*best.sc/FR),B=Math.round(w1*best.sc/FR);
+    let tot=0;for(const [a,b] of fr)tot+=b-a;if(tot<40||B-A-tot<40)continue;const sc=[];
+    for(let L=best.L-R;L<=best.L+R;L++){let sp=0;for(const [a,b] of fr)sp+=S(a+L,b+L);const all=S(A+L,B+L);sc.push(sp/tot-(all-sp)/(B-A-tot))}
+    let pk=-Infinity,pi=0,m=0,m2=0;sc.forEach((v,i)=>{m+=v;m2+=v*v;if(v>pk){pk=v;pi=i}});m/=sc.length;const sd=Math.sqrt(Math.max(1e-9,m2/sc.length-m*m));
+    let sec=-Infinity;sc.forEach((v,i)=>{if(Math.abs(i-pi)>30&&v>sec)sec=v});// best other answer at least 1.5 s away
+    if(pk>m+2.5*sd&&pk-sec>=.25*(pk-m))k.push([(w0+w1)/2,(best.L-R+pi)*FR])}
+  const g=best.L*FR;if(!k.length)k.push([0,g]);
+  // smooth out single odd windows
+  const sm=k.map((x,i)=>{const v=[k[i-1],x,k[i+1]].filter(Boolean).map(y=>y[1]).sort((a,b)=>a-b);return [x[0],v[Math.floor(v.length/2)]]});
+  // where two windows disagree, find the exact line where the scene was cut
+  const cs=([a,b],L)=>{const A=Math.round(a*best.sc/FR)+L,B=Math.round(b*best.sc/FR)+L;return B>A?S(A,B)/(B-A):0};
+  let jumps=0;const out=[sm[0]];
+  for(let i=1;i<sm.length;i++){const [t0,o0]=sm[i-1],[t1,o1]=sm[i];
+    if(Math.abs(o1-o0)>.75){jumps++;const L0=Math.round(o0/FR),L1=Math.round(o1/FR),iv=ivs.filter(([a])=>a>=t0&&a<t1);
+      let run=0,bestRun=0,cut=t0;for(const c of iv){run+=cs(c,L0)-cs(c,L1);if(run>bestRun){bestRun=run;cut=c[1]}}
+      const nx=iv.find(([a])=>a>=cut),t2=nx?nx[0]:t1;out.push([cut,o0],[Math.max(cut+.01,(cut+t2)/2-.01),o0],[Math.max(cut+.02,(cut+t2)/2),o1])}
+    out.push(sm[i])}
+  return {s:best.sc,k:out.map(([t,o])=>[+t.toFixed(2),+o.toFixed(2)]),z:+best.zs.toFixed(1),g:+g.toFixed(2),jumps}}
+function mapT(t){const y=M.audio?.sync;if(!y)return t;const k=y.k;let off=k[0][1];
+  if(t>=k[k.length-1][0])off=k[k.length-1][1];else for(let i=1;i<k.length;i++)if(t<k[i][0]){const [t0,o0]=k[i-1],[t1,o1]=k[i];off=t<=t0?o0:o0+(o1-o0)*(t-t0)/(t1-t0);break}
+  return t*y.s+off}
+function subIntervals(){const seen=new Set(),out=[];for(const p of M.parts)for(const c of P[p.n]||[]){const e=lineEnd(c),key=c.t+':'+e;if(seen.has(key))continue;seen.add(key);out.push([c.t,Math.max(c.t+.3,e)])}
+  return out.sort((a,b)=>a[0]-b[0])}
+function syncNote(y){if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
+  const parts=[`the subtitles were ${Math.abs(y.g).toFixed(1)} s ${y.g>=0?'early':'late'}`];if(y.s!==1)parts.push('the film runs at a different speed');if(y.jumps)parts.push(`${y.jumps} place${y.jumps>1?'s':''} where a scene is cut or added`);
+  return 'Synced automatically: '+parts.join(', ')+'. All fixed.'}
+async function autoSync(mv,blob,set){const z=await speechEnvelope(blob,p=>set(`Listening to the film to sync the subtitles… ${Math.round(p*100)}%`,p));
+  await wait(0);const ivs=subIntervals(),y=syncSubs(z,ivs);mv.audio.sync=y?{...y,at:Date.now()}:null;mv.audio.syncTried=Date.now();if(y)mv.audio.off=0;return y}
 let auJob=null;
 function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
 function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(!Store.api)return;const a=M.audio,b=$('#auBody');
@@ -948,7 +1013,9 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(!Store.api)re
   const c=testCard(),off=a.off||0;
   b.innerHTML=`<span>✓ The film's sound is on your server (${(a.size/1048576).toFixed(0)} MB). Every sentence of this movie plays with the actor's voice.</span>
     <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the actor's voice</label>
-    <div class="aut"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice starts too early or too late, move it.</p>
+    <div class="aut"><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
+      <div class="row" style="margin:0"><button class="btn ghost" id="auSync">🔄 ${a.syncTried?'Sync again':'Sync automatically'}</button></div></div>
+    <div class="aut"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice is still too early or too late, move it.</p>
       <p class="sen small" id="auLine">“${esc(c?.en||'')}”</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auTest">▶ Play</button><button class="btn ghost" id="auMinus">−0.5 s</button><b id="auOff">${off>0?'+':''}${off.toFixed(1)} s</b><button class="btn ghost" id="auPlus">+0.5 s</button><button class="btn ghost" id="auNext">Another line</button></div></div>
     <div class="row" style="margin:0"><button class="link" id="auRe">Replace the audio</button><button class="link" id="auDel">Remove the audio</button></div>`;
@@ -956,9 +1023,13 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(!Store.api)re
 $('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.id==='auPick'||t.id==='auRe')return $('#auIn').click();
   const a=M.audio;if(!a)return;
-  if(t.id==='auTest'){const id=+$('#auBody').dataset.ci,c=M.parts.flatMap(p=>P[p.n]||[]).find(x=>x.id===id);if(c){const was=a.on;a.on=true;t.disabled=true;await playSeg(c.t,lineEnd(c),1);a.on=was;t.disabled=false}return}
+  if(t.id==='auTest'){const id=+$('#auBody').dataset.ci,c=M.parts.flatMap(p=>P[p.n]||[]).find(x=>x.id===id);if(c){const was=a.on;a.on=true;t.disabled=true;await playSeg(mapT(c.t),mapT(lineEnd(c)),1);a.on=was;t.disabled=false}return}
   if(t.id==='auMinus'||t.id==='auPlus'){a.off=Math.round(((a.off||0)+(t.id==='auPlus'?.5:-.5))*10)/10;Store.set('m-'+M.id,M);$('#auOff').textContent=(a.off>0?'+':'')+a.off.toFixed(1)+' s';return}
   if(t.id==='auNext'){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>c.en.split(' ').length>=4);const c=cs[Math.floor(Math.random()*cs.length)];if(c){$('#auLine').textContent=`“${c.en}”`;$('#auBody').dataset.ci=c.id}return}
+  if(t.id==='auSync'){if(auJob)return;const mv=M;const set=(msg,p)=>{auJob={msg,p};if(M===mv){const m=$('#auMsg'),bar=$('#auBar');if(m&&bar){m.textContent=msg;bar.style.width=Math.round(p*100)+'%'}else renderAu()}};
+    try{set('Downloading the film\'s sound…',0);const r=await fetch('api/audio/'+mv.id,{credentials:'same-origin'});if(!r.ok)throw new Error('Could not load the audio');const blob=await r.blob();
+      const y=await autoSync(mv,blob,set);await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){renderAu();$('#auBox').open=true}toast(y?'Synced!':'No clear match found',!y)}
+    catch(x){auJob=null;if(M===mv){renderAu();showErr('Could not sync: '+(x.message||x))}}return}
   if(t.id==='auDel'){t.disabled=true;try{await fetch('api/audio/'+M.id,{method:'DELETE',credentials:'same-origin'});delete M.audio;Store.set('m-'+M.id,M);actorFor='';renderAu()}catch(x){t.disabled=false}}});
 $('#auBox').addEventListener('change',e=>{if(e.target.id==='auOn'){M.audio.on=e.target.checked;Store.set('m-'+M.id,M);renderAu()}});
 $('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||auJob)return;const mv=M;
@@ -967,7 +1038,9 @@ $('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
     const bytes=await extractAudio(f,p=>set(`Taking the sound out of the film… ${Math.round(p*100)}%`,p*.8));
     set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… 0%`,.8);
     await uploadAudio(mv.id,bytes,p=>set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… ${Math.round(p*100)}%`,.8+p*.2));
-    mv.audio={size:bytes.length,on:true,off:mv.audio?.off||0,at:Date.now(),file:f.name};await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast('The actor\'s voice is ready!')}
+    mv.audio={size:bytes.length,on:true,off:0,at:Date.now(),file:f.name};await Store.set('m-'+mv.id,mv);
+    let y=null;try{y=await autoSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn(x)}
+    await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast(y?'Ready and synced!':'The actor\'s voice is ready!')}
   catch(x){auJob=null;if(M===mv){renderAu();$('#auBox').open=true;showErr('Could not add the audio: '+(x.message||x))}}};
 function webTTS(){if(!('speechSynthesis' in window))return null;const S=speechSynthesis;let v=null;
   const pick=()=>{const vs=S.getVoices().filter(x=>/^en([-_]|$)/i.test(x.lang));v=vs.find(x=>/en.US/i.test(x.lang)&&/google|natural|samantha|aria|jenny/i.test(x.name))||vs.find(x=>/en.US/i.test(x.lang))||vs[0]||null};
