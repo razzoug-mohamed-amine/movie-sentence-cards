@@ -265,6 +265,7 @@ body.playing .tabs{display:none}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.art{max-width:300px;margin:0 auto;order:-1}}
 @media(max-width:600px){.menu{right:auto;left:0}.banner{grid-template-columns:minmax(0,1fr)}.banner .acts{justify-content:flex-start}.form,.steps{grid-template-columns:minmax(0,1fr)}.ticket{grid-template-columns:auto minmax(0,1fr)}.ticket .btn{grid-column:1/-1}.ticket::before,.ticket::after{display:none}.pill span{display:none}.sen,.tr{font-size:21px}.reward b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ctx{margin-top:12px;font-size:14px;line-height:1.45;color:var(--mute);text-align:left}.ctx span{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.ctx b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -486,25 +487,34 @@ function parseSubs(txt){
 }
 const clean=t=>t.replace(/\[[^\]]*\]|\([^)]*\)|♪[^♪]*♪?|[♪#*]/g,' ').replace(/^\s*[A-Z][A-Z0-9 .'-]{1,20}:\s+/,'').replace(/\s+/g,' ').trim();
 const ENDS=/[.!?]["'”’)]*$/,ELL=/(\.\.\.|…)["'”’]*$/,ABBR=/^(mr|mrs|ms|dr|st|jr|sr|vs|mt|prof|lt|sgt|capt)\.$/i;
+const MAXW=12,JOIN=/^(and|but|because|so|or|then|when|if|which|who|where|while|until|unless|though|although|cause|'cause)$/i;
+function chunkUp(ws){// a long sentence -> pieces of at most MAXW words, cut at natural pauses
+  if(ws.length<=MAXW)return [ws];let bi=-1,bsc=-1e9;
+  for(let i=4;i<=ws.length-4;i++){const prev=ws[i-1],cur=ws[i];
+    let k=/[,;:—–]["'”’)]*$/.test(prev.w)||/^[-–—]$/.test(cur.w)?3:prev.c!==cur.c?2:JOIN.test(cur.w.replace(/[^a-z']/gi,''))?1:0;
+    const sc=k*10-Math.abs(i-ws.length/2)/2;if(sc>bsc){bsc=sc;bi=i}}
+  if(bi<0)bi=Math.ceil(ws.length/2);return [...chunkUp(ws.slice(0,bi)),...chunkUp(ws.slice(bi))]}
 function sentences(cues){
-  const out=[];let buf='',bs=0,be=0,last=-99;
-  const flush=()=>{const t=buf.replace(/\s+/g,' ').trim();buf='';if(!t)return;
-    const parts=t.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g)||[t];let carry='';
-    for(let p of parts){p=(carry?carry+' ':'')+p.trim();carry='';if(!/[a-z]/i.test(p))continue;
-      const w=p.split(' ');
-      if(ABBR.test(w[w.length-1])||w.length<=3||ELL.test(p)){carry=p;continue}
-      out.push({t:bs,e:be,en:p})}
-    if(carry){const prev=out[out.length-1];if(prev&&prev.t===bs&&carry.split(' ').length<=3&&!ELL.test(prev.en))prev.en+=' '+carry;else out.push({t:bs,e:be,en:carry})}};
+  const out=[];let buf=[],last=-99,cn=0;// buf: words with the time of their subtitle
+  const txt=ws=>ws.map(x=>x.w).join(' ');
+  const push=ws=>{const full=txt(ws),pieces=chunkUp(ws);
+    for(const p of pieces){const o={t:p[0].s,e:p[p.length-1].e,en:txt(p)};if(pieces.length>1)o.full=full;out.push(o)}};
+  const flush=()=>{const ws=buf;buf=[];if(!ws.length)return;const sents=[];let cur=[];
+    ws.forEach((x,i)=>{cur.push(x);if(/[.!?…]["'”’)]*$/.test(x.w)||i===ws.length-1){sents.push(cur);cur=[]}});
+    let carry=[];const done=[];
+    for(let p of sents){p=carry.concat(p);carry=[];const t=txt(p);if(!/[a-z]/i.test(t))continue;
+      if(ABBR.test(p[p.length-1].w)||p.length<=3||ELL.test(t)){carry=p;continue}done.push(p)}
+    if(carry.length){const prev=done[done.length-1];if(prev&&carry.length<=3&&!ELL.test(txt(prev)))prev.push(...carry);else done.push(carry)}
+    done.forEach(push)};
   for(const c of cues){
     const segs=[];let cur=[];
     for(const l0 of c.text.split('\n')){const l=l0.trim();if(!l)continue;if(/^[-–—]/.test(l)&&cur.length){segs.push(cur.join(' '));cur=[]}cur.push(l)}
     if(cur.length)segs.push(cur.join(' '));
     segs.forEach((g,j)=>{
       const dash=/^[-–—]/.test(g);const t=clean(g.replace(/^[-–—]\s*/,''));if(!t)return;
-      const b=buf.trim();
+      const b=txt(buf);
       if(b&&(dash||j>0||c.s-last>2.5||b.length>180||(ENDS.test(b)&&!ELL.test(b))))flush();
-      if(!buf.trim())bs=c.s;
-      buf+=' '+t.replace(/^(\.\.\.|…)\s*/,'');be=c.e;
+      cn++;for(const w of t.replace(/^(\.\.\.|…)\s*/,'').split(/\s+/))if(w)buf.push({w,s:c.s,e:c.e,c:cn});
     });
     last=c.e;
   }
@@ -514,7 +524,7 @@ function buildMovie(txt,title,len,lang){
   const lines=sentences(parseSubs(txt));
   if(lines.length<2)throw new Error('No dialogue was found in that file. Is it an .srt or .vtt subtitle file?');
   const id=Date.now().toString(36),L=len*60,parts={};
-  lines.forEach((l,i)=>{const n=Math.floor(l.t/L);(parts[n]||(parts[n]=[])).push({id:i,t:l.t,e:l.e,en:l.en,tr:'',note:'',box:0,due:0,seen:0})});
+  lines.forEach((l,i)=>{const n=Math.floor(l.t/L);(parts[n]||(parts[n]=[])).push({id:i,t:l.t,e:l.e,en:l.en,...(l.full?{full:l.full}:{}),tr:'',note:'',box:0,due:0,seen:0})});
   const meta={kind:'movie',id,title:title||'Untitled movie',created:Date.now(),len,lang,total:lines.length,known:0,
     parts:Object.keys(parts).map(Number).sort((a,b)=>a-b).map(n=>({n,from:n*L,to:(n+1)*L,count:parts[n].length}))};
   return {meta,parts};
@@ -1079,6 +1089,10 @@ const bare=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
 function hl(c){let h=esc(c.en);for(const [ph] of c.kw||[]){if(!ph)continue;const e=esc(ph).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   h=h.replace(new RegExp(`(^|[^\\w])(${e})(?=[^\\w]|$)`,'i'),'$1<mark>$2</mark>')}return h}
 let dFlip=false,pron=[0,0,0];
+// a piece of a long sentence: show the whole sentence, with this piece in bold
+function ctxLine(c){if(!c.full||c.full===c.en)return '';const i=c.full.indexOf(c.en);
+  const body=i<0?esc(c.full):esc(c.full.slice(0,i))+'<b>'+esc(c.en)+'</b>'+esc(c.full.slice(i+c.en.length));
+  return `<div class="ctx"><span>Whole sentence</span>${body}</div>`}
 const PRON=[['Slow',.7,'Repeat it slowly'],['Medium',1,'Repeat it at normal speed'],['Loud',1,'Say it loud and clear']];
 function renderDisc(){cur=run[dIdx];drawBar();if(!cur)return startPractice();
   const rtl=LANGS[M.lang]?.[1]?'rtl':'ltr',chips=`<span class="chip l">Discover</span><span class="chip r">${dIdx+1} / ${run.length}</span>`;
@@ -1087,7 +1101,7 @@ function renderDisc(){cur=run[dIdx];drawBar();if(!cur)return startPractice();
     <div class="face back">${chips}<div class="sen sm">${hl(cur)}</div>
       ${cur.tr?`<div class="tr" dir="${rtl}">${esc(cur.tr)}</div>${cur.trSrc==='chrome'?'<span class="src">Machine translation (Chrome)</span>':cur.trSrc==='sub'?'<span class="src">From the subtitle file</span>':''}`:`<div class="hint">No translation yet</div><a class="btn ghost" href="${esc(gt(cur))}" target="_blank" rel="noopener">Open in Google Translate</a>`}
       ${(cur.kw||[]).length?`<div class="kws">${cur.kw.map(([p,m])=>`<div class="kw"><b>${esc(p)}</b><span dir="${rtl}">${esc(m)}</span></div>`).join('')}</div>`:''}
-      ${cur.note?`<div class="nt" dir="${rtl}">${esc(cur.note)}</div>`:''}</div></div></div>`;
+      ${cur.note?`<div class="nt" dir="${rtl}">${esc(cur.note)}</div>`:''}${ctxLine(cur)}</div></div></div>`;
   const card=$('#card');card.onclick=e=>{if(e.target.closest('a'))return;dFlip=!dFlip;card.classList.toggle('flipped',dFlip);discCtrl()};
   card.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();card.click()}};
   discCtrl()}
