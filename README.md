@@ -22,7 +22,7 @@ Upload a film's English subtitle file (.srt or .vtt). The app splits it into cha
 | Database | SQLite, one file: `DATA_DIR/app.db` |
 | Login | username + password (hashed with scrypt), session cookie (HttpOnly), 10 failed tries per IP per 15 min |
 | Voice | the actor's real voice: the film's sound, taken out in the browser with [Mediabunny](https://mediabunny.dev) (`vendor/`, MPL-2.0) and stored on the server; otherwise the browser's built-in voice, or Claude's voice inside Claude |
-| Sync | automatic, in the browser: finds where people talk in the film's sound and lines the subtitles up with it (delay, frame-rate speed difference, cut or added scenes), like ffsubsync |
+| Sync | best: Sync by listening. Whisper ([transformers.js](https://huggingface.co/docs/transformers.js), `vendor/`, Apache-2.0) runs in the browser, writes down every word with its time, and each line is found among the words (exact start and end per line). The model (about 40-80 MB) is downloaded from Hugging Face the first time. Also: automatic sync from where people talk (like ffsubsync), and Sync by tapping |
 | Songs | a Songs tab: add lyrics (.lrc with times, or pasted text), one card per line, chorus counted once, the singer's voice from the mp3, and a Fill the lyrics listening game |
 | Translations | subtitle file in your language, "Copy the AI prompt" + paste, Chrome's translator, Google Translate link |
 

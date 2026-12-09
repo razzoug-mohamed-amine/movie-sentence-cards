@@ -1043,9 +1043,10 @@ function playSeg(a,b,rate){return new Promise(async ok=>{const el=actorAudio();a
   const off=M.audio.off||0,s0=Math.max(0,a+off-.2),e0=b+off+.3;
   try{el.playbackRate=rate||1;el.currentTime=s0;await el.play()}catch(x){fin();return}
   iv=setInterval(()=>{if(el.currentTime>=e0||el.ended)fin()},30);to=setTimeout(fin,(e0-s0)/(rate||1)*1000+5000)})}
+function playCard(c,r){const x=M.audio?.ex?.[c.id];return x?playSeg(x[0],x[1],r):playSeg(mapT(c.t),mapT(lineEnd(c)),r)}
 function makeVoice(base){return {
   speak(t,o={}){const list=Array.isArray(t)?t:[{text:t,rate:o.rate}];if(!actorOK())return base.speak(t,o);
-    return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playSeg(mapT(c.t),mapT(lineEnd(c)),r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
+    return list.reduce((pr,x)=>pr.then(()=>{const c=findCard(x.text),r=x.rate||o.rate;return c?playCard(c,r):base.speak(x.text,{language:'en',rate:r})}),Promise.resolve())},
   stop(){actorStop?.();base.stop?.()}}}
 async function extractAudio(file,onP){
   const MB=await import('./vendor/mediabunny.min.mjs');
@@ -1126,11 +1127,63 @@ function mapT(t){const y=M.audio?.sync;if(!y)return t;const k=y.k;let off=k[0][1
   return t*y.s+off}
 function subIntervals(){const seen=new Set(),out=[];for(const p of M.parts)for(const c of P[p.n]||[]){const e=lineEnd(c),key=c.t+':'+e;if(seen.has(key))continue;seen.add(key);out.push([c.t,Math.max(c.t+.3,e)])}
   return out.sort((a,b)=>a[0]-b[0])}
-function syncNote(y){if(y?.tap)return `Synced with your taps${y.s!==1?' (speed fixed too)':''}.`;if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
+function syncNote(y){if(y?.heard){const h=M.audio?.heard;return `Synced by listening to the words: ${h?.found||0} of ${h?.total||0} lines found exactly.${h&&h.found<h.total*.5?' Few lines found: is it the same version?':''}`}if(y?.tap)return `Synced with your taps${y.s!==1?' (speed fixed too)':''}.`;if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
   const parts=[`the subtitles were ${Math.abs(y.g).toFixed(1)} s ${y.g>=0?'early':'late'}`];if(y.s!==1)parts.push('the film runs at a different speed');if(y.jumps)parts.push(`${y.jumps} place${y.jumps>1?'s':''} where a scene is cut or added`);
   return 'Synced automatically: '+parts.join(', ')+'. All fixed.'}
 async function autoSync(mv,blob,set){const z=await speechEnvelope(blob,p=>set(`Listening to the film to sync the subtitles… ${Math.round(p*100)}%`,p));
   await wait(0);const ivs=subIntervals(),y=syncSubs(z,ivs);mv.audio.sync=y?{...y,at:Date.now()}:null;mv.audio.syncTried=Date.now();if(y)mv.audio.off=0;return y}
+/* ---------- sync by listening: Whisper writes down every word it hears, then each line is found among them ---------- */
+let asr=null;
+async function loadAsr(set){if(asr)return asr;const T=await import('./vendor/transformers.min.mjs');
+  const gpu=!!navigator.gpu&&!!(await navigator.gpu.requestAdapter().catch(()=>null));
+  const prog=x=>{if(x.status==='progress'&&x.total>1e6)set(`Downloading the listening model (only the first time)… ${Math.round(x.progress||0)}%`,0)};
+  try{if(gpu)asr={run:await T.pipeline('automatic-speech-recognition','Xenova/whisper-base.en',{device:'webgpu',dtype:{encoder_model:'fp32',decoder_model_merged:'q4'},progress_callback:prog}),gpu:true}}catch(e){console.warn('webgpu',e)}
+  if(!asr)asr={run:await T.pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',{device:'wasm',dtype:'q8',progress_callback:prog}),gpu:false};
+  return asr}
+// the stored sound -> 16 kHz pieces of 30 s -> words with their times
+async function hearWords(blob,set){const MB=await import('./vendor/mediabunny.min.mjs');const A=await loadAsr(set);
+  const input=new MB.Input({source:new MB.BlobSource(blob),formats:MB.ALL_FORMATS});const tr=await input.getPrimaryAudioTrack();const dur=await input.computeDuration();
+  const SR=16000,WIN=30*SR,KEEP=2*SR,words=[];let buf=new Float32Array(WIN),n=0,base=0,src=null,pos=0,prev=0,t0=performance.now();
+  const flush=async last=>{if(n<SR/2&&last)return;const r=await A.run(buf.slice(0,n),{return_timestamps:'word'});const cut=last?1e9:(n-KEEP)/SR;
+    for(const c of r.chunks||[]){const [a,b]=c.timestamp||[];if(a==null||a>=cut)continue;const w=norm(c.text);if(!w)continue;const s0=base+a;if(words.length&&s0<=words[words.length-1].s)continue;words.push({w,s:s0,e:base+(b??a+.3)})}
+    const done=(base+n/SR)/dur,el=(performance.now()-t0)/1000,left=done>.02?el*(1-done)/done:0;
+    set(`Listening to every word… ${mmss(base+n/SR)} of ${mmss(dur)}${left>60?` · about ${Math.round(left/60)} min left`:''}`,Math.min(.97,done));
+    if(!last){buf.copyWithin(0,n-KEEP,n);base+=(n-KEEP)/SR;n=KEEP}};
+  for await(const smp of new MB.AudioSampleSink(tr).samples()){const k=smp.numberOfFrames,sr=smp.sampleRate;if(!src||src.length<k)src=new Float32Array(k);
+    smp.copyTo(src,{planeIndex:0,format:'f32-planar',frameCount:k});smp.close();const step=sr/SR;
+    // linear resampling to 16 kHz; pos is the read position inside this sample block
+    while(pos<k-1){const i=Math.floor(pos),f=pos-i,a=i<0?prev:src[i];buf[n++]=a*(1-f)+src[i+1]*f;pos+=step;if(n===WIN)await flush(false)}pos-=k;prev=src[k-1]}
+  await flush(true);return words}
+const wEq=(a,b)=>a===b||(a.length>=4&&b.length>=4&&lev(a,b)<=1);
+function alignWords(cards,W){// returns {k:[[t,off]], ex:{id:[s,e]}, found} or null
+  const tok=c=>norm(c.en).split(' ').filter(Boolean);const tri=new Map(),ctri=new Map();
+  for(let i=0;i+2<W.length;i++){const k=W[i].w+' '+W[i+1].w+' '+W[i+2].w;tri.set(k,tri.has(k)?-1:i)}
+  const cs=cards.slice().sort((a,b)=>a.t-b.t);
+  for(const c of cs){const t=tok(c);for(let j=0;j+2<t.length;j++){const k=t[j]+' '+t[j+1]+' '+t[j+2];ctri.set(k,(ctri.get(k)||0)+1)}}
+  let an=[];for(const c of cs){const t=tok(c),d=Math.max(.5,(lineEnd(c)-c.t));for(let j=0;j+2<t.length;j++){const k=t[j]+' '+t[j+1]+' '+t[j+2],i=tri.get(k);
+    if(i>=0&&ctri.get(k)===1){const st=c.t+d*j/t.length;an.push([st,W[i].s-st])}}}
+  if(an.length<3)return null;an.sort((a,b)=>a[0]-b[0]);
+  const med=v=>{const x=v.slice().sort((a,b)=>a-b);return x[Math.floor(x.length/2)]};
+  // drop anchors that disagree with their neighbours (wrong matches)
+  an=an.filter(([t,d])=>{const nb=an.filter(x=>Math.abs(x[0]-t)<=90).map(x=>x[1]);return nb.length>=2&&Math.abs(d-med(nb))<=2.5});
+  if(an.length<3)return null;
+  const k=[];for(const a of an){if(k.length&&a[0]-k[k.length-1][0]<15)continue;const nb=an.filter(x=>Math.abs(x[0]-a[0])<=40).map(x=>x[1]);k.push([+a[0].toFixed(2),+med(nb).toFixed(2)])}
+  const off=t=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0]){const [t0,o0]=k[i-1],[t1,o1]=k[i];return Math.abs(o1-o0)>1.5?(t-t0<t1-t?o0:o1):o0+(o1-o0)*(t-t0)/(t1-t0)}return k[k.length-1][1]};
+  // each line: look for its own words near where it should be
+  const ex={};let found=0;let lo=0;
+  for(const c of cs){const t=tok(c);if(!t.length)continue;const a0=c.t+off(c.t),a1=Math.max(c.t+.5,lineEnd(c))+off(c.t);
+    while(lo<W.length&&W[lo].s<a0-5)lo++;const win=[];for(let i=lo;i<W.length&&W[i].s<=a1+5;i++)win.push(i);if(!win.length)continue;
+    const m=t.length,nW=win.length,D=Array.from({length:m+1},()=>new Uint16Array(nW+1));
+    for(let x=1;x<=m;x++)for(let y=1;y<=nW;y++)D[x][y]=wEq(t[x-1],W[win[y-1]].w)?D[x-1][y-1]+1:Math.max(D[x-1][y],D[x][y-1]);
+    const got=D[m][nW];if(got<(m<=2?m:Math.max(2,Math.ceil(m*.5))))continue;
+    let x=m,y=nW,first=-1,last=-1,fx=0,lx=0;while(x&&y){if(wEq(t[x-1],W[win[y-1]].w)&&D[x][y]===D[x-1][y-1]+1){if(last<0){last=win[y-1];lx=x-1}first=win[y-1];fx=x-1;x--;y--}else if(D[x-1][y]>=D[x][y-1])x--;else y--}
+    if(first<0||fx>2||W[last].e-W[first].s>1.5+m*.8)continue;// scattered words: not this line
+    ex[c.id]=[+Math.max(0,W[first].s-.33*fx).toFixed(2),+(Math.max(W[last].e,W[first].s+.3)+.33*(m-1-lx)).toFixed(2)];found++}
+  return {k,ex,found,total:cs.length,anchors:an.length}}
+async function listenSync(mv,blob,set){const W=await hearWords(blob,set);set('Finding every line among the words…',.98);await wait(0);
+  const r=alignWords(mv.parts.flatMap(p=>P[p.n]||[]),W);mv.audio.syncTried=Date.now();
+  if(!r){mv.audio.heard={n:W.length,at:Date.now(),fail:true};return null}
+  mv.audio.sync={s:1,k:r.k,heard:true,at:Date.now()};mv.audio.ex=r.ex;mv.audio.off=0;mv.audio.heard={n:W.length,found:r.found,total:r.total,at:Date.now()};return r}
 let auJob=null,tap=null;
 // Tap sync: play a little before where the line should be, the person taps when they hear it start
 function tapStart(){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>c.en.split(' ').length>=3).sort((a,b)=>a.t-b.t);if(!cs.length)return;
@@ -1150,7 +1203,7 @@ function tapNow(){if(!tap||!actorEl||actorEl.paused)return;const c=tap.lines[tap
   const g=tap.got,n=g.length,mt=g.reduce((a,x)=>a+x[0],0)/n,ma=g.reduce((a,x)=>a+x[1],0)/n;let sc=1;
   const spread=g[n-1][0]-g[0][0];if(n>=3&&spread>600){const sxy=g.reduce((a,x)=>a+(x[0]-mt)*(x[1]-ma),0),sxx=g.reduce((a,x)=>a+(x[0]-mt)**2,0);sc=sxy/sxx;if(Math.abs(sc-1)<.003||Math.abs(sc-1)>.06)sc=1}
   const offs=g.map(x=>x[1]-sc*x[0]).sort((a,b)=>a-b),o=offs[Math.floor(n/2)],bad=offs[n-1]-offs[0]>2;
-  M.audio.sync={s:sc,k:[[0,+o.toFixed(2)]],tap:true,at:Date.now()};M.audio.syncTried=Date.now();M.audio.off=0;Store.set('m-'+M.id,M);tap=null;renderAu();$('#auBox').open=true;
+  M.audio.sync={s:sc,k:[[0,+o.toFixed(2)]],tap:true,at:Date.now()};delete M.audio.ex;delete M.audio.heard;M.audio.syncTried=Date.now();M.audio.off=0;Store.set('m-'+M.id,M);tap=null;renderAu();$('#auBox').open=true;
   toast(bad?'Synced, but your taps didn\'t agree':'Synced!',bad);if(bad)showErr('Your 3 taps were far apart. The film may have cut scenes: try “Sync by tapping” again, or use the ±0.5 s buttons.')}
 function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
 function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.timed);if(box.hidden)return;const a=M.audio,b=$('#auBody'),sg=!!M.song;
@@ -1163,6 +1216,8 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.tim
   const c=testCard(),off=a.off||0;
   b.innerHTML=`<span>✓ The ${sg?'song':'film\'s sound'} is on your server (${(a.size/1048576).toFixed(0)} MB). Every ${sg?'line of this song plays with the singer\'s':'sentence of this movie plays with the actor\'s'} voice.</span>
     <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the ${sg?'singer':'actor'}'s voice</label>
+    <div class="aut"><b>🎧 Sync by listening (best)</b><p class="note" style="margin:2px 0 8px">${a.heard?esc(a.heard.fail?`I heard ${a.heard.n} words but couldn't match them with the ${sg?'lyrics':'subtitles'}. Is it the same version?`:syncNote({heard:true})):`The app listens to every ${sg?'sung':'spoken'} word on this computer and finds each line exactly. Keep this page open. A song takes about a minute, a film can take a while${navigator.gpu?'':' (faster in Chrome or Edge)'}.`}</p>
+      <div class="row" style="margin:0"><button class="btn sun" id="auListen">🎧 ${a.heard?'Listen again':'Sync by listening'}</button></div></div>
     <div class="aut" ${sg?'hidden':''}><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auSync">🔄 ${a.syncTried?'Sync again':'Sync automatically'}</button></div></div>
     <div class="aut" id="auTime"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice is still too early or too late, move it.</p>
@@ -1174,13 +1229,17 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.tim
 $('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.id==='auPick'||t.id==='auRe')return $('#auIn').click();
   const a=M.audio;if(!a)return;
-  if(t.id==='auTest'){const id=+$('#auBody').dataset.ci,c=M.parts.flatMap(p=>P[p.n]||[]).find(x=>x.id===id);if(c){const was=a.on;a.on=true;t.disabled=true;await playSeg(mapT(c.t),mapT(lineEnd(c)),1);a.on=was;t.disabled=false}return}
+  if(t.id==='auTest'){const id=+$('#auBody').dataset.ci,c=M.parts.flatMap(p=>P[p.n]||[]).find(x=>x.id===id);if(c){const was=a.on;a.on=true;t.disabled=true;await playCard(c,1);a.on=was;t.disabled=false}return}
   if(t.id==='auMinus'||t.id==='auPlus'){a.off=Math.round(((a.off||0)+(t.id==='auPlus'?.5:-.5))*10)/10;Store.set('m-'+M.id,M);$('#auOff').textContent=(a.off>0?'+':'')+a.off.toFixed(1)+' s';return}
   if(t.id==='auNext'){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>c.en.split(' ').length>=4);const c=cs[Math.floor(Math.random()*cs.length)];if(c){$('#auLine').textContent=`“${c.en}”`;$('#auBody').dataset.ci=c.id}return}
   if(t.id==='auSync'){if(auJob)return;const mv=M;const set=(msg,p)=>{auJob={msg,p};if(M===mv){const m=$('#auMsg'),bar=$('#auBar');if(m&&bar){m.textContent=msg;bar.style.width=Math.round(p*100)+'%'}else renderAu()}};
     try{set('Downloading the film\'s sound…',0);const r=await fetch('api/audio/'+mv.id,{credentials:'same-origin'});if(!r.ok)throw new Error('Could not load the audio');const blob=await r.blob();
       const y=await autoSync(mv,blob,set);await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){renderAu();$('#auBox').open=true}toast(y?'Synced!':'No clear match found',!y)}
     catch(x){auJob=null;if(M===mv){renderAu();showErr('Could not sync: '+(x.message||x))}}return}
+  if(t.id==='auListen'){if(auJob)return;tapEnd();const mv=M;const set=(msg,p)=>{auJob={msg,p};if(M===mv){const m=$('#auMsg'),bar=$('#auBar');if(m&&bar){m.textContent=msg;bar.style.width=Math.round(p*100)+'%'}else renderAu()}};
+    try{set('Getting the sound…',0);const r=await fetch('api/audio/'+mv.id,{credentials:'same-origin'});if(!r.ok)throw new Error('Could not load the audio');const blob=await r.blob();
+      const y=await listenSync(mv,blob,set);await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){renderAu();$('#auBox').open=true}toast(y?`Synced! ${y.found} lines found`:'No match found',!y)}
+    catch(x){console.error(x);auJob=null;if(M===mv){renderAu();showErr('Could not listen: '+(x.message||x))}}return}
   if(t.id==='tapGo')return tapStart();
   if(t.id==='tapNow')return tapNow();
   if(t.id==='tapEarly')return tapPlay(25);
