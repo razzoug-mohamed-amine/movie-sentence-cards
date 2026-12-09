@@ -217,7 +217,7 @@ input[type=range]{width:100%;accent-color:var(--mint);min-height:32px}
 .tabs button i{font-style:normal;font-size:18px}.tabs button:hover{background:var(--soft)}.tabs button.on{background:var(--card);border-color:var(--line);color:var(--sky2)}
 .tabs b{position:absolute;top:-4px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;display:grid;place-items:center}.tabs b[hidden]{display:none}
 body.playing .tabs{display:none}
-@media(max-width:700px){.appbar{backdrop-filter:none;background:var(--bg)}.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
+@media(max-width:700px){.appbar{backdrop-filter:none;background:var(--bg)}.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line)}
   .tabs button{flex-direction:column;gap:0;font-size:12px;padding:4px;min-height:52px}.tabs button.on{border-color:transparent;background:var(--soft)}.tabs b{right:calc(50% - 26px);top:0}
   body:not(.playing){padding-bottom:80px}}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
@@ -266,6 +266,13 @@ body.playing .tabs{display:none}
 @media(max-width:600px){.menu{right:auto;left:0}.banner{grid-template-columns:minmax(0,1fr)}.banner .acts{justify-content:flex-start}.form,.steps{grid-template-columns:minmax(0,1fr)}.ticket{grid-template-columns:auto minmax(0,1fr)}.ticket .btn{grid-column:1/-1}.ticket::before,.ticket::after{display:none}.pill span{display:none}.sen,.tr{font-size:21px}.reward b{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .ctx{margin-top:12px;font-size:14px;line-height:1.45;color:var(--mute);text-align:left}.ctx span{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}.ctx b{color:var(--ink)}
+.sgadd{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin:14px 0 18px}
+.sgadd textarea{width:100%;box-sizing:border-box;min-height:140px;font:15px/1.5 Nunito,sans-serif;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.lyline{font:600 24px/1.9 Fredoka,sans-serif;text-align:center;margin:12px 0}
+.lyline input{font:600 22px Fredoka,sans-serif;text-align:center;border:0;border-bottom:3px solid var(--sky2,#3aa3ff);background:var(--soft);border-radius:8px 8px 0 0;padding:0 4px;color:var(--ink);margin:0 3px;max-width:60vw}
+.lyline input.ok{border-color:#22c493;background:#22c49322}.lyline input.bad{border-color:#ef3e4a;background:#ef3e4a1a}
+.lyline .lyfix{font-size:20px;color:#ef3e4a;margin:0 4px 0 2px}.lyline input.bad{text-decoration:line-through}
+.lynext{text-align:center;color:var(--mute);font-size:15px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -288,6 +295,7 @@ body.playing .tabs{display:none}
   <span class="pill" title="Today's goal"><i class="ring" id="sRing"></i><b id="sGoal">0/10</b><span>today</span></span>
   <nav class="tabs" id="tabs" aria-label="Main">
     <button data-tab="movies" id="tabMovies"><i>🎬</i><span>Movies</span></button>
+    <button data-tab="songs" id="tabSongs"><i>🎵</i><span>Songs</span></button>
     <button data-tab="practice" id="tabPractice"><i>🎯</i><span>Practice</span><b id="pracBadge" hidden></b></button>
     <button data-tab="progress" id="tabProgress"><i>📈</i><span>Progress</span></button>
     <button data-tab="me" id="tabMe"><i>👤</i><span>Me</span></button>
@@ -366,10 +374,26 @@ body.playing .tabs{display:none}
     <div class="err" id="delAllAsk" hidden>Delete all your movies and their progress? <div class="row" style="margin-top:8px"><button class="btn" id="delAllYes">Delete all</button><button class="btn ghost" id="delAllNo">Keep them</button></div></div></div>
 </div></section>
 
+<section id="vSongs" class="band" hidden><div class="wrap">
+  <div class="mhead"><div><h2>My songs</h2><p class="note" style="margin:4px 0 0">Learn the words of the songs you love, then sing along.</p></div><button class="btn mint" id="toSong">+ Add a song</button></div>
+  <div class="sgadd" id="sgAdd" hidden>
+    <label class="f">Song and singer<input id="sgTitle" placeholder="e.g. Perfect, Ed Sheeran" maxlength="80"></label>
+    <label class="drop" id="sgDrop" tabindex="0" style="margin:12px 0;min-height:0;padding:16px"><b id="sgDropT">Choose the lyrics file (.lrc)</b>
+      <span class="note">An .lrc file has the time of every line, so the singer's voice plays the right line. Search the song name + “lrc” to find one.</span>
+      <input type="file" id="sgFile" accept=".lrc,.txt,.srt,.vtt" hidden></label>
+    <label class="f">…or paste the lyrics<textarea id="sgText" placeholder="Paste the lyrics here, one line per line. Lines with times like [01:02.50] work too."></textarea></label>
+    <label class="f" style="margin-top:10px">Translate into<select id="sgLang"></select></label>
+    <div class="row"><button class="btn mint" id="sgMake" disabled>Make my song cards</button><button class="btn ghost" id="sgCancel">Cancel</button></div>
+    <div class="err" id="sgErr" hidden></div>
+  </div>
+  <p class="note" id="sgMsg" hidden></p>
+  <div class="list" id="songs"></div>
+</div></section>
+
 <section id="vMap" class="band" hidden><div class="wrap">
   <div class="mhead"><div><button class="link" data-go="lib">← My movies</button><h2 id="mTitle"></h2><p class="note" id="mMeta" style="margin:4px 0 0"></p></div></div>
   <div class="mtop"><div class="mprog" title="Sentences you know in this movie"><i id="mBar"></i></div><b id="mPc">0%</b>
-    <button class="btn" id="mGo">Continue</button>
+    <button class="btn" id="mGo">Continue</button><button class="btn sun" id="mLyr" hidden>🎵 Fill the lyrics</button>
     <div class="opts"><button class="btn ghost more" id="mMore" aria-haspopup="true" aria-expanded="false" aria-label="Movie options">⋯</button>
       <div class="menu" id="mMenu" hidden><button id="mRename">Rename</button><button id="mDel">Delete movie</button></div></div></div>
   <div class="row" id="mRenBox" hidden style="margin-top:10px"><input id="mRenIn" aria-label="New title" maxlength="80" style="flex:1;min-width:0"><button class="btn mint" id="mRenOk">Save</button><button class="btn ghost" id="mRenNo">Cancel</button></div>
@@ -475,7 +499,13 @@ function addLearned(xp){dayCount();prof.count++;prof.xp+=xp;logAdd('l');
 
 /* ---------- subtitle parsing ---------- */
 function ts(s){const m=String(s).trim().match(/(?:(\d+):)?(\d+):(\d+)[,.](\d+)/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(+m[4])/1000:null}
-function parseSubs(txt){
+function parseLrc(txt){const out=[];
+  for(const raw of txt.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n')){const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;
+    const text=raw.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,'').trim();
+    for(const m of tags)out.push({s:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}
+  out.sort((a,b)=>a.s-b.s);out.forEach((c,i)=>{const nx=out[i+1];c.e=Math.min(nx?nx.s:c.s+5,c.s+10)});return out.filter(c=>c.text)}
+const isLrc=t=>!/-->/.test(t)&&/^\s*\[\d+:\d+(?:[.:]\d+)?\]/m.test(t);
+function parseSubs(txt){if(isLrc(txt))return parseLrc(txt);
   const cues=[];
   for(const b of txt.replace(/^﻿/,'').replace(/\r/g,'').split(/\n\s*\n/)){
     const ls=b.split('\n');const i=ls.findIndex(l=>l.includes('-->'));if(i<0)continue;
@@ -520,6 +550,21 @@ function sentences(cues){
   }
   flush();return out;
 }
+const FILLER=/^(oh|ooh|oooh|ah|ahh|yeah|yeh|la|na|nah|hey|uh|woah|whoa|mm|mmm|hmm|ha|da|ay|ayy|eh|yo|baby|ooh-ooh|oh-oh|la-la|na-na)$/i;
+function buildSong(txt,title,lang){let cues,timed=true;
+  if(isLrc(txt)||/-->/.test(txt))cues=parseSubs(txt);
+  else{timed=false;cues=txt.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^\[[^\]]*\]$/.test(l)).map((text,i)=>({s:i*4,e:i*4+3.5,text}))}
+  const seen=new Map(),lines=[];let cn=0;
+  for(const c of cues){const t=clean(c.text.replace(/\n/g,' '));const ws=t.split(/\s+/).filter(Boolean);
+    if(!ws.length||!/[a-z]/i.test(t)||ws.every(w=>FILLER.test(w.replace(/[^a-z-]/gi,''))))continue;
+    const k=norm(t);if(seen.has(k)){seen.get(k).rep++;continue}cn++;
+    const pieces=chunkUp(ws.map(w=>({w,s:c.s,e:c.e,c:cn})));
+    let wi=0;const d=c.e-c.s;pieces.forEach(pc=>{const o={t:+(c.s+d*wi/ws.length).toFixed(2),e:+(c.s+d*(wi+pc.length)/ws.length).toFixed(2),en:pc.map(x=>x.w).join(' '),rep:1};wi+=pc.length;if(pieces.length>1)o.full=t;lines.push(o)});seen.set(k,lines[lines.length-1])}
+  if(lines.length<2)throw new Error('No lyrics found. Paste the lyrics, or choose an .lrc file.');
+  const id=Date.now().toString(36),end=Math.max(...lines.map(l=>l.e||l.t))+1;
+  const cards=lines.map((l,i)=>({id:i,t:l.t,e:l.e,en:l.en,...(l.full?{full:l.full}:{}),...(l.rep>1?{rep:l.rep}:{}),tr:'',note:'',box:0,due:0,seen:0}));
+  const meta={kind:'movie',song:true,timed,id,title:title||'Untitled song',created:Date.now(),len:Math.ceil(end/60),lang,total:cards.length,known:0,parts:[{n:0,from:0,to:end,count:cards.length}]};
+  return {meta,parts:{0:cards}}}
 function buildMovie(txt,title,len,lang){
   const lines=sentences(parseSubs(txt));
   if(lines.length<2)throw new Error('No dialogue was found in that file. Is it an .srt or .vtt subtitle file?');
@@ -569,15 +614,15 @@ async function create(txt,title){
 }
 $('#make').onclick=()=>create(fileText,$('#title').value.trim());
 $('#demo').onclick=()=>create(DEMO,'Sample scene: The Night Bus');
-const KEYS={level:'Keys: Space flips the card, then Space = next. 1 to 3 pick an answer. Enter checks what you wrote.',filter:'Keys: 1 = I don\'t know it, 2 = can\'t write it, 3 = I know it, Z = undo.',exam:'Keys: 1 to 4 pick an answer.',scene:'Tip: write what you remember. Every right word counts.',drill:'Enter checks your spelling.',phr:'Enter checks what you wrote.',watch:'Your notes save by themselves.'};
-const TAB={vLib:'movies',vMovies:'movies',vMap:'movies',vPractice:'practice',vBank:'practice',vPhr:'practice',vProg:'progress',vMe:'me'};
-function show(v){for(const s of ['vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg','vPractice','vMe'])$('#'+s).hidden=s!==v;
-  document.body.classList.toggle('playing',v==='vPlay');document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===TAB[v];b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});pracBadge();if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
-document.addEventListener('click',e=>{if(e.target.dataset.go==='lib')goLib()});
+const KEYS={level:'Keys: Space flips the card, then Space = next. 1 to 3 pick an answer. Enter checks what you wrote.',filter:'Keys: 1 = I don\'t know it, 2 = can\'t write it, 3 = I know it, Z = undo.',exam:'Keys: 1 to 4 pick an answer.',scene:'Tip: write what you remember. Every right word counts.',drill:'Enter checks your spelling.',lyrics:'Enter checks, then Enter again for the next line.',phr:'Enter checks what you wrote.',watch:'Your notes save by themselves.'};
+const TAB={vSongs:'songs',vLib:'movies',vMovies:'movies',vMap:'movies',vPractice:'practice',vBank:'practice',vPhr:'practice',vProg:'progress',vMe:'me'};
+function show(v){for(const s of ['vSongs','vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg','vPractice','vMe'])$('#'+s).hidden=s!==v;
+  document.body.classList.toggle('playing',v==='vPlay');document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===(v==='vMap'&&M?.song?'songs':TAB[v]);b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});pracBadge();if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
+document.addEventListener('click',e=>{if(e.target.dataset.go==='lib')M?.song?goSongs():goLib()});
 let movies=[];const gone=new Set();let libMsg='';
 async function goLib(){show('vMovies');const box=$('#movies');box.innerHTML='<p class="note">Loading your movies…</p>';
   $('#libMsg').textContent=libMsg;$('#libMsg').hidden=!libMsg;libMsg='';
-  try{movies=(await Store.movies()).filter(m=>!gone.has(m.id)).sort((a,b)=>b.created-a.created)}catch(e){movies=[]}
+  try{movies=(await Store.movies()).filter(m=>!gone.has(m.id)&&!m.song).sort((a,b)=>b.created-a.created)}catch(e){movies=[]}
   box.innerHTML=movies.length?movies.map(m=>{const pc=Math.round(100*(m.known||0)/m.total);return `<div class="ticket">
     <div class="big-ring" style="--p:${pc}"><span>${pc}%</span></div>
     <div><h3>${esc(m.title)}</h3><span class="note">Chapter ${Math.min((m.passed||[]).length+1,m.parts.length)} of ${m.parts.length} · ${m.known||0} of ${m.total} sentences known</span></div>
@@ -595,7 +640,7 @@ $('#delAllYes').onclick=async e=>{const b=e.currentTarget;b.disabled=true;let n=
 function closeMenus(){document.querySelectorAll('.menu').forEach(x=>{x.hidden=true;x.previousElementSibling.setAttribute('aria-expanded','false')})}
 document.addEventListener('click',e=>{if(!e.target.closest('.opts'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
-$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;if(t==='movies')goLib();if(t==='practice')goPractice();if(t==='progress')goProgress();if(t==='me')goMe()};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.tab;if(t==='movies')goLib();if(t==='songs')goSongs();if(t==='practice')goPractice();if(t==='progress')goProgress();if(t==='me')goMe()};
 function pracBadge(){const n=(typeof trickyDue==='function'?trickyDue().length:0)+(typeof phDue==='function'?phDue().length:0),b=$('#pracBadge');if(b){b.hidden=!n;b.textContent=n>99?'99+':n}}
 function goPractice(){show('vPractice');renderPractice()}
 function renderPractice(){const td=trickyDue().length,ta=Object.keys(tricky).length,pd=phDue().length,pa=Object.keys(phrases).length,kn=Object.keys(bank).length;
@@ -616,14 +661,44 @@ $('#movies').onclick=async e=>{const b=e.target.closest('button');if(!b)return;c
   if(d.keep){b.closest('.ask').hidden=true;return}
   if(d.yes){const m=movies.find(x=>x.id===d.yes);if(!m)return;b.disabled=true;
     try{for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);libMsg='Deleted “'+m.title+'”.'}catch(err){b.disabled=false;b.closest('.ask').firstChild.textContent='Could not delete it just now. Try again? ';return}
-    goLib()}};
+    m.song?goSongs():goLib()}};
+$('#songs').onclick=$('#movies').onclick;
+
+/* ---------- songs: the same cards, from song lyrics ---------- */
+let sgText='',sgMsg='';
+async function goSongs(){show('vSongs');const box=$('#songs');box.innerHTML='<p class="note">Loading your songs…</p>';
+  if(!$('#sgLang').options.length){$('#sgLang').innerHTML=$('#lang').innerHTML;$('#sgLang').value=$('#lang').value}
+  $('#sgMsg').textContent=sgMsg||libMsg;$('#sgMsg').hidden=!(sgMsg||libMsg);sgMsg='';libMsg='';
+  try{movies=(await Store.movies()).filter(m=>!gone.has(m.id)&&m.song).sort((a,b)=>b.created-a.created)}catch(e){movies=[]}
+  if(!movies.length)$('#sgAdd').hidden=false;
+  box.innerHTML=movies.length?movies.map(m=>{const pc=Math.round(100*(m.known||0)/m.total);return `<div class="ticket">
+    <div class="big-ring" style="--p:${pc}"><span>${pc}%</span></div>
+    <div><h3>🎵 ${esc(m.title)}</h3><span class="note">${m.known||0} of ${m.total} lines known${m.lyr?` · Fill the lyrics best ${m.lyr.best}%`:''}</span></div>
+    <div class="acts"><button class="btn" data-open="${esc(m.id)}">${pc?'Continue':'Start'}</button><div class="opts"><button class="btn ghost more" data-menu="1" aria-haspopup="true" aria-expanded="false" aria-label="Options for ${esc(m.title)}">⋯</button><div class="menu" hidden><button data-del="${esc(m.id)}">Delete song</button></div></div></div>
+    <div class="err ask" hidden>Delete this song and its progress? <div class="row" style="margin-top:8px"><button class="btn" data-yes="${esc(m.id)}">Delete</button><button class="btn ghost" data-keep="1">Keep it</button></div></div></div>`}).join('')
+   :'<div class="empty"><h3>No songs yet</h3><p>Add the lyrics of a song you like. Every line becomes a card.</p></div>'}
+const sgReady=()=>{$('#sgMake').disabled=!(sgText||$('#sgText').value.trim())};
+$('#toSong').onclick=()=>{$('#sgAdd').hidden=false;$('#sgTitle').focus()};
+$('#sgCancel').onclick=()=>{$('#sgAdd').hidden=true};
+$('#sgText').oninput=sgReady;
+$('#sgDrop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#sgFile').click()}};
+$('#sgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;sgText=await readSub(f);$('#sgDropT').textContent='✓ '+f.name;$('#sgDrop').classList.add('has');
+  if(!$('#sgTitle').value){const ti=sgText.match(/^\[ti:([^\]]+)\]/mi)?.[1],ar=sgText.match(/^\[ar:([^\]]+)\]/mi)?.[1];$('#sgTitle').value=ti?ti.trim()+(ar?', '+ar.trim():''):f.name.replace(/\.(lrc|txt|srt|vtt)$/i,'').replace(/[._]+/g,' ').trim()}sgReady()};
+$('#sgMake').onclick=async()=>{const err=$('#sgErr');err.hidden=true;
+  try{const {meta,parts}=buildSong(sgText||$('#sgText').value,$('#sgTitle').value.trim(),$('#sgLang').value);
+    await Store.set('p-'+meta.id+'-0',{cards:parts[0]});await Store.set('m-'+meta.id,meta);
+    sgText='';$('#sgText').value='';$('#sgTitle').value='';$('#sgDropT').textContent='Choose the lyrics file (.lrc)';$('#sgDrop').classList.remove('has');$('#sgAdd').hidden=true;sgReady();
+    if(!meta.timed)pendNote='No times in these lyrics, so the singer\'s voice can\'t play each line. Use an .lrc file for that.';
+    openMovie(meta)}
+  catch(e){err.textContent=e.message||'Could not read those lyrics.';err.hidden=false}};
 
 /* ---------- the map: chapters and levels on a winding path ---------- */
 let M=null,P={},chapN=null;
 let pendNote='';
 async function openMovie(m){trNote=pendNote;pendNote='';M=m;P={};chapN=null;show('vMap');showErr('');
   $('#mTitle').textContent=m.title;
-  $('#mMeta').textContent=`${m.total} sentences · ${m.parts.length} chapters of ${m.len} minutes · translations in ${LANGS[m.lang]?.[0]||m.lang}`;
+  $('#mMeta').textContent=m.song?`${m.total} lines · translations in ${LANGS[m.lang]?.[0]||m.lang}`:`${m.total} sentences · ${m.parts.length} chapters of ${m.len} minutes · translations in ${LANGS[m.lang]?.[0]||m.lang}`;
+  $('#vMap [data-go]').textContent=m.song?'← My songs':'← My movies';$('#mDel').textContent=m.song?'Delete song':'Delete movie';$('#mLyr').hidden=!m.song;if(m.song)chapN=m.parts[0].n;
   $('#chapters').innerHTML='<div class="wait"><div class="spin"></div>Loading your map…</div>';
   for(const p of m.parts){try{P[p.n]=(await Store.get(`p-${m.id}-${p.n}`))?.cards||[]}catch(e){P[p.n]=[]}migrate(P[p.n]);for(const c of P[p.n])if(c.learned&&c.kw)harvest(c,m,true)}
   if(bankPassed(m))saveBank();
@@ -820,8 +895,8 @@ function banner(p,ci,i,open){const col='c'+((ci+1)%4),un=chapOpen(ci);
   const status=!un?`Pass the Chapter ${ci} exam to open it`:i.passed?`Exam passed. You know all ${i.cs.length} sentences`:i.learnDone?'All learned. The chapter exam is open!'
     :`${i.cs.length-i.unsorted} of ${i.cs.length} sorted`+(i.L.length?` · ${i.learned} of ${i.L.length} new sentences learned`:'')+(i.W.length?` · ${i.wDone} of ${i.W.length} written`:'');
   const label=i.passed?'Open':(i.unsorted<i.cs.length?'Continue':'Start');
-  return `<div class="banner ${un?col:'locked'}"><div><h3>${un?'':'<svg class="lk"><use href="#i-lock"/></svg> '}Chapter ${ci+1} · ${mmss(p.from)} to ${mmss(p.to)}</h3>
-    <span class="note">${status}</span>${i.passed?'<br><span class="ready">Ready to watch without subtitles!</span>':''}</div>
+  return `<div class="banner ${un?col:'locked'}"><div><h3>${un?'':'<svg class="lk"><use href="#i-lock"/></svg> '}${M.song?'🎵 The song':`Chapter ${ci+1} · ${mmss(p.from)} to ${mmss(p.to)}`}</h3>
+    <span class="note">${status}</span>${i.passed?`<br><span class="ready">${M.song?'Ready to sing along!':'Ready to watch without subtitles!'}</span>`:''}</div>
     <div class="acts">${i.due&&un?`<button class="btn" data-review="${p.n}">Review ${i.due}</button>`:''}${open&&un?`<button class="btn" data-chap="${p.n}">${label}</button>`:''}</div>
     <div class="bar"><i style="width:${pc}%"></i></div></div>`}
 const node=(o,k)=>`<button class="lv ${o.cls}${o.big?' big':''}" style="--o:${ZIG[k%8]}" ${o.can?o.data:'disabled'} aria-label="${o.aria}">
@@ -829,7 +904,7 @@ const node=(o,k)=>`<button class="lv ${o.cls}${o.big?' big':''}" style="--o:${ZI
 const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
 function renderTop(){const tot=M.total||1,kn=Math.min(tot,M.known||0),pc=Math.round(100*kn/tot);$('#mBar').style.width=pc+'%';$('#mPc').textContent=pc+'%';
   const left=M.parts.findIndex((p,ci)=>chapOpen(ci)&&!chap(p).passed);const g=$('#mGo');
-  g.disabled=left<0;g.textContent=left<0?'All chapters passed 🎉':chapN==null?`Continue · Chapter ${left+1}`:'Continue'}
+  g.disabled=left<0;g.textContent=left<0?(M.song?'Song learned 🎉':'All chapters passed 🎉'):chapN==null?`Continue · Chapter ${left+1}`:'Continue'}
 $('#mGo').onclick=()=>{if(chapN==null||!$('.bubble')){const left=M.parts.findIndex((p,ci)=>chapOpen(ci)&&!chap(p).passed);if(left<0)return;chapN=M.parts[left].n;renderMap()}
   const b=$('.bubble')?.closest('button');if(b&&!b.disabled)b.click()};
 $('#mMore').onclick=e=>{e.stopPropagation();const mn=$('#mMenu'),open=mn.hidden;closeMenus();mn.hidden=!open;$('#mMore').setAttribute('aria-expanded',open);if(open)mn.querySelector('button').focus()};
@@ -840,7 +915,7 @@ $('#mRenIn').onkeydown=e=>{if(e.key==='Enter')$('#mRenOk').click();if(e.key==='E
 $('#mDel').onclick=()=>{closeMenus();$('#mDelAsk').hidden=false;$('#mDelYes').focus()};
 $('#mDelNo').onclick=()=>{$('#mDelAsk').hidden=true};
 $('#mDelYes').onclick=async e=>{const b=e.currentTarget,m=M;b.disabled=true;
-  try{for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);libMsg='Deleted “'+m.title+'”.';M=null;$('#mDelAsk').hidden=true;goLib()}
+  try{for(const p of m.parts)await Store.del(`p-${m.id}-${p.n}`);await Store.del('m-'+m.id);gone.add(m.id);libMsg='Deleted “'+m.title+'”.';M=null;$('#mDelAsk').hidden=true;m.song?goSongs():goLib()}
   catch(err){showErr('Could not delete it just now.')}finally{b.disabled=false}};
 function renderMap(){$('#mRenBox').hidden=true;$('#mDelAsk').hidden=true;renderBar();drillBtns();phBtns();
   renderTop();
@@ -860,9 +935,9 @@ function renderMap(){$('#mRenBox').hidden=true;$('#mDelAsk').hidden=true;renderB
     out.push(node({cls:best?'done':'open',can:true,data:`data-scene="${p.n}"`,aria:'Scene rewrite',inner:ico('pen'),sub:best?`Scene ${best}%`:'Scene'},k++))}
   if(!i.filterDone||i.L.length){const cls=i.passed?'done':i.learnDone?'open':'lock';
     out.push(node({cls,big:true,can:cls!=='lock',data:`data-exam="${p.n}"`,aria:'Chapter exam',inner:ico('trophy'),here:pick(cls==='open'),bub:'Take the exam',sub:i.passed?'Passed':'Exam'},k++))}
-  if(i.passed){const w=(M.watch||{})[p.n];out.push(node({cls:w?'done':'open',can:true,data:`data-watch="${p.n}"`,aria:'Watch it without subtitles',inner:ico('play'),here:pick(!w),bub:'Watch it now!',sub:w?`Watched ${w.pc}%`:'Watch it'},k++))}
+  if(i.passed&&!M.song){const w=(M.watch||{})[p.n];out.push(node({cls:w?'done':'open',can:true,data:`data-watch="${p.n}"`,aria:'Watch it without subtitles',inner:ico('play'),here:pick(!w),bub:'Watch it now!',sub:w?`Watched ${w.pc}%`:'Watch it'},k++))}
   const msg=i.filterDone&&!i.L.length&&!i.W.length?'<p class="win-note">You already know every sentence in this chapter. It counts as passed!</p>':'';
-  $('#chapters').innerHTML=`<div class="row" style="margin-top:14px"><button class="link" data-back="1">← All chapters</button></div>
+  $('#chapters').innerHTML=`${M.song?'':'<div class="row" style="margin-top:14px"><button class="link" data-back="1">← All chapters</button></div>'}
     <div class="chap ${col}" style="margin-top:8px">${banner(p,ci,i,false)}${msg}<details class="ndet" ${(M.notes||{})[p.n]?'open':''}><summary>📝 My notes for this chapter</summary>${noteBox(p.n,'nMap')}</details><div class="path">${out.join('')}</div></div>`;bindNote(p.n,'nMap');
   const hb=$('.bubble');if(hb)setTimeout(()=>hb.scrollIntoView({block:'center',behavior:'smooth'}),200);
 }
@@ -913,7 +988,7 @@ const opt={ear:false,auto:false};
 try{Object.assign(opt,JSON.parse(localStorage.getItem('msc:opt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('msc:opt',JSON.stringify(opt))}catch(e){}};
 /* ---------- the actor's voice: the film's sound, stored on your own server ---------- */
-const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false);
+const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false&&!(M.song&&!M.timed));
 let actorEl=null,actorFor='',actorStop=null,startsFor='',starts=[];
 function actorAudio(){const key=M.id+':'+(M.audio.at||0);if(actorFor!==key){actorEl?.pause();actorEl=new Audio(`api/audio/${M.id}?v=${M.audio.at||0}`);actorEl.preload='auto';actorFor=key}return actorEl}
 function findCard(text){if(cur&&cur.en===text)return cur;for(const p of M.parts)for(const c of P[p.n]||[])if(c.en===text)return c;return null}
@@ -1015,15 +1090,17 @@ async function autoSync(mv,blob,set){const z=await speechEnvelope(blob,p=>set(`L
   await wait(0);const ivs=subIntervals(),y=syncSubs(z,ivs);mv.audio.sync=y?{...y,at:Date.now()}:null;mv.audio.syncTried=Date.now();if(y)mv.audio.off=0;return y}
 let auJob=null;
 function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
-function renderAu(){const box=$('#auBox');box.hidden=!Store.api;if(!Store.api)return;const a=M.audio,b=$('#auBody');
-  $('#auSum').innerHTML='🎧 Actor\'s voice · '+(auJob?'<b>working…</b>':a?.size?(a.on===false?'Off':'✓ On'):'Not added');
+function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.timed);if(box.hidden)return;const a=M.audio,b=$('#auBody'),sg=!!M.song;
+  $('#auSum').innerHTML=(sg?'🎤 Singer\'s voice · ':'🎧 Actor\'s voice · ')+(auJob?'<b>working…</b>':a?.size?(a.on===false?'Off':'✓ On'):'Not added');
   if(auJob){b.innerHTML=`<span><b id="auMsg">${esc(auJob.msg)}</b></span><div class="mprog" style="grid-column:1/-1;flex-basis:100%"><i id="auBar" style="width:${Math.round(auJob.p*100)}%"></i></div><p class="note" style="margin:0">Keep this page open. The video itself is never uploaded, only its sound.</p>`;return}
+  if(!a?.size&&sg){b.innerHTML=`<span>Hear <b>the singer</b> sing each line. Pick the song file (.mp3 or .m4a): it is saved on your server. Use the same version of the song as the lyrics file.</span>
+    <div class="row" style="margin:0"><button class="btn" id="auPick">Choose the song file</button></div>`;return}
   if(!a?.size){b.innerHTML=`<span>Hear <b>the real actors</b> instead of the robot voice, on your laptop and your phone. Pick the film file (.mp4 or .mkv): the app takes <b>only the sound</b> out of it (about 50 MB for a 2-hour film) and saves it on your server. Do it on a laptop with Chrome or Edge. It takes a few minutes.</span>
     <div class="row" style="margin:0"><button class="btn" id="auPick">Choose the film file</button></div>`;return}
   const c=testCard(),off=a.off||0;
-  b.innerHTML=`<span>✓ The film's sound is on your server (${(a.size/1048576).toFixed(0)} MB). Every sentence of this movie plays with the actor's voice.</span>
-    <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the actor's voice</label>
-    <div class="aut"><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
+  b.innerHTML=`<span>✓ The ${sg?'song':'film\'s sound'} is on your server (${(a.size/1048576).toFixed(0)} MB). Every ${sg?'line of this song plays with the singer\'s':'sentence of this movie plays with the actor\'s'} voice.</span>
+    <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the ${sg?'singer':'actor'}'s voice</label>
+    <div class="aut" ${sg?'hidden':''}><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auSync">🔄 ${a.syncTried?'Sync again':'Sync automatically'}</button></div></div>
     <div class="aut"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice is still too early or too late, move it.</p>
       <p class="sen small" id="auLine">“${esc(c?.en||'')}”</p>
@@ -1049,8 +1126,8 @@ $('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
     set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… 0%`,.8);
     await uploadAudio(mv.id,bytes,p=>set(`Uploading ${(bytes.length/1048576).toFixed(0)} MB… ${Math.round(p*100)}%`,.8+p*.2));
     mv.audio={size:bytes.length,on:true,off:0,at:Date.now(),file:f.name};await Store.set('m-'+mv.id,mv);
-    let y=null;try{y=await autoSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn(x)}
-    await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast(y?'Ready and synced!':'The actor\'s voice is ready!')}
+    let y=null;if(!mv.song)try{y=await autoSync(mv,new Blob([bytes]),(m,p)=>set(m,p))}catch(x){console.warn(x)}
+    await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){actorFor='';renderAu();$('#auBox').open=true}toast(y?'Ready and synced!':mv.song?'The singer\'s voice is ready!':'The actor\'s voice is ready!')}
   catch(x){auJob=null;if(M===mv){renderAu();$('#auBox').open=true;showErr('Could not add the audio: '+(x.message||x))}}};
 function webTTS(){if(!('speechSynthesis' in window))return null;const S=speechSynthesis;let v=null;
   const pick=()=>{const vs=S.getVoices().filter(x=>/^en([-_]|$)/i.test(x.lang));v=vs.find(x=>/en.US/i.test(x.lang)&&/google|natural|samantha|aria|jenny/i.test(x.name))||vs.find(x=>/en.US/i.test(x.lang))||vs[0]||null};
@@ -1491,6 +1568,42 @@ function finishPhr(){phBtns();$('#ctrl').innerHTML='';$('#combo').textContent=''
   $('#toMap').onclick=()=>{mode='level';goPhrases()};confetti()}
 $('#phGo').onclick=startPhr;
 
+/* ---------- fill the lyrics: listen to each line and type the missing words ---------- */
+const LSTOP=new Set('the a an and or but to of in on at it is i you me my we he she they be am are was were do so for with this that just your all no not'.split(' '));
+let ly=null;
+function startLyrics(){const cs=M.parts.flatMap(p=>P[p.n]||[]).slice().sort((a,b)=>a.t-b.t);if(!cs.length)return;
+  mode='lyrics';cur=cs[0];ly={cs,i:0,right:0,total:0,checked:false};$('#pTitle').textContent='🎵 Fill the lyrics';show('vPlay');showErr('');$('#combo').textContent='';lyLine()}
+function lyGaps(ws){const cand=ws.map((w,i)=>[i,w.replace(/[^a-z']/gi,'')]).filter(([,w])=>w.length>=3&&!LSTOP.has(w.toLowerCase()));
+  const pool=cand.length?cand:ws.map((w,i)=>[i,w.replace(/[^a-z']/gi,'')]).filter(([,w])=>w.length>=1);
+  const n=Math.min(pool.length,ws.length<=4?1:ws.length<=9?2:3);const pick=new Set();while(pick.size<n)pick.add(pool[Math.floor(Math.random()*pool.length)][0]);return pick}
+function lySay(rate){const c=ly.cs[ly.i];if(tts)tts.speak(c.en,{language:'en',rate})}
+function lyLine(){const c=ly.cs[ly.i];cur=c;ly.checked=false;$('#pbar').style.width=Math.round(100*ly.i/ly.cs.length)+'%';
+  const ws=c.en.split(' '),gaps=lyGaps(ws);ly.ws=ws;ly.gaps=[...gaps].sort((a,b)=>a-b);
+  $('#stage').innerHTML=`<div class="sortcard"><span class="chip l">Line ${ly.i+1} / ${ly.cs.length}</span><span class="chip r">${ly.total?Math.round(100*ly.right/ly.total)+'% right':'Listen and type'}</span>
+    <div class="lyline">${ws.map((w,i)=>{if(!gaps.has(i))return esc(w);const core=w.replace(/^[^a-z0-9']+|[^a-z0-9']+$/gi,''),pre=w.slice(0,w.indexOf(core)),post=w.slice(w.indexOf(core)+core.length);
+      return `${esc(pre)}<input data-g="${i}" size="${Math.max(3,core.length)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Missing word">${esc(post)}`}).join(' ')}</div>
+    ${ly.i+1<ly.cs.length?`<div class="lynext">Next: ${esc(ly.cs[ly.i+1].en.split(' ').slice(0,4).join(' '))}…</div>`:''}</div>`;
+  $('#ctrl').innerHTML=`<div class="row">${tts?'<button class="btn ghost" id="lyPlay">🔊 Play the line</button><button class="btn ghost" id="lySlow">🐢 Slower</button>':''}</div>
+    <div class="row"><button class="btn full mint" id="lyChk">Check</button></div>${tts?'':'<p class="note">No voice here: read the line and guess the words.</p>'}`;
+  if(tts){$('#lyPlay').onclick=()=>lySay(1);$('#lySlow').onclick=()=>lySay(.75)}
+  $('#lyChk').onclick=()=>ly.checked?lyNext():lyCheck();
+  $('#stage').querySelectorAll('input').forEach((el,k,all)=>el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!ly.checked&&k<all.length-1&&!all[k+1].value)all[k+1].focus();else $('#lyChk').click()}});
+  setTimeout(()=>$('#stage input')?.focus(),50);lySay(1)}
+function lyCheck(){ly.checked=true;let ok=0;const inputs=[...$('#stage').querySelectorAll('input')];
+  for(const el of inputs){const w=ly.ws[+el.dataset.g].replace(/^[^a-z0-9']+|[^a-z0-9']+$/gi,''),a=norm(el.value),b=norm(w);
+    const good=a===b||(b.length>=5&&lev(a,b)<=1);el.classList.add(good?'ok':'bad');el.readOnly=true;
+    if(good){ok++;if(a!==b)el.value=w}else{const f=document.createElement('span');f.className='lyfix';f.textContent=w;el.after(f)}}
+  ly.right+=ok;ly.total+=inputs.length;if(ok===inputs.length){toast(inputs.length>1?'All right!':'Right!');prof.xp+=1;saveProf();renderBar()}else toast(`${ok} of ${inputs.length}`,true);
+  $('#lyChk').textContent=ly.i+1<ly.cs.length?'Next line':'See my score';$('#lyChk').focus()}
+function lyNext(){tts?.stop?.();ly.i++;if(ly.i<ly.cs.length)return lyLine();
+  const pc=ly.total?Math.round(100*ly.right/ly.total):0,prev=M.lyr?.best||0;M.lyr={best:Math.max(prev,pc),last:pc,at:Date.now()};Store.set('m-'+M.id,M);cur=null;
+  $('#pbar').style.width='100%';
+  $('#stage').innerHTML=`<div class="sortcard"><span class="chip l">Fill the lyrics</span><div class="pbig" style="font-size:56px;text-align:center;margin:10px 0">${pc}%</div>
+    <p class="hint">${ly.right} of ${ly.total} words right.${pc>prev&&prev?` Your best was ${prev}%.`:''} ${pc>=90?'You can sing it!':pc>=60?'Nice! Once more and you\'ll know it.':'Learn the lines first, then try again.'}</p></div>`;
+  $('#ctrl').innerHTML='<div class="row" style="justify-content:center"><button class="btn mint" id="lyAgain">Again</button><button class="btn ghost" id="lyBack">Back to the song</button></div>';
+  $('#lyAgain').onclick=startLyrics;$('#lyBack').onclick=leave;if(pc>=90)confetti()}
+$('#mLyr').onclick=startLyrics;
+
 /* ---------- watch it + my notes ---------- */
 function startWatch(n){const ci=M.parts.findIndex(p=>p.n===n),p=M.parts[ci];partN=n;chapN=n;mode='watch';cur=null;
   const w=(M.watch||{})[n]||{};let pc=w.pc??50,subs=w.subs||false;
@@ -1554,7 +1667,7 @@ $('#leave').onclick=leave;
   addEventListener('scroll',()=>{const y=Math.max(0,scrollY),h=bar.offsetHeight;
     off=y<=0?0:Math.min(0,Math.max(-h,off-(y-lastY)));bar.style.top=off+'px';lastY=y},{passive:true})}
 document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
-  if(mode==='scene'||mode==='drill'||mode==='phr'||mode==='watch')return;
+  if(mode==='scene'||mode==='drill'||mode==='phr'||mode==='watch'||mode==='lyrics')return;
   if(mode==='filter'){if(e.key==='1')sortCard('u');else if(e.key==='2')sortCard('w');else if(e.key==='3')sortCard('k');else if(e.key==='z'||e.key==='Backspace')undoF();return}
   if(mode==='exam'){const k=+e.key;if(k>=1&&k<=4&&$('#ctrl .opt[data-o="'+(k-1)+'"]'))answer(k-1);return}
   if(phase==='disc'){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!dFlip)$('#card')?.click();else $('#gotIt')?.click()}return}

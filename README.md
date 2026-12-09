@@ -23,6 +23,7 @@ Upload a film's English subtitle file (.srt or .vtt). The app splits it into cha
 | Login | username + password (hashed with scrypt), session cookie (HttpOnly), 10 failed tries per IP per 15 min |
 | Voice | the actor's real voice: the film's sound, taken out in the browser with [Mediabunny](https://mediabunny.dev) (`vendor/`, MPL-2.0) and stored on the server; otherwise the browser's built-in voice, or Claude's voice inside Claude |
 | Sync | automatic, in the browser: finds where people talk in the film's sound and lines the subtitles up with it (delay, frame-rate speed difference, cut or added scenes), like ffsubsync |
+| Songs | a Songs tab: add lyrics (.lrc with times, or pasted text), one card per line, chorus counted once, the singer's voice from the mp3, and a Fill the lyrics listening game |
 | Translations | subtitle file in your language, "Copy the AI prompt" + paste, Chrome's translator, Google Translate link |
 
 The same `index.html` runs in three places and picks its storage by itself:
