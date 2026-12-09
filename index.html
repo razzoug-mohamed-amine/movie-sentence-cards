@@ -273,6 +273,7 @@ body.playing .tabs{display:none}
 .lyline input.ok{border-color:#22c493;background:#22c49322}.lyline input.bad{border-color:#ef3e4a;background:#ef3e4a1a}
 .lyline .lyfix{font-size:20px;color:#ef3e4a;margin:0 4px 0 2px}.lyline input.bad{text-decoration:line-through}
 .lynext{text-align:center;color:var(--mute);font-size:15px;margin-top:6px}
+.about{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border-radius:18px;background:var(--card);border:2px solid var(--line);line-height:1.6}.about span{font-size:17px}
 </style>
 </head>
 <body>
@@ -398,6 +399,7 @@ body.playing .tabs{display:none}
       <div class="menu" id="mMenu" hidden><button id="mRename">Rename</button><button id="mDel">Delete movie</button></div></div></div>
   <div class="row" id="mRenBox" hidden style="margin-top:10px"><input id="mRenIn" aria-label="New title" maxlength="80" style="flex:1;min-width:0"><button class="btn mint" id="mRenOk">Save</button><button class="btn ghost" id="mRenNo">Cancel</button></div>
   <div class="err" id="mDelAsk" hidden>Delete this movie and its progress? <div class="row" style="margin-top:8px"><button class="btn" id="mDelYes">Delete</button><button class="btn ghost" id="mDelNo">Keep it</button></div></div>
+  <div class="about" id="mAbout" hidden></div>
   <details class="trbox" id="trBox"><summary id="trSum">🌍 Translations</summary><div class="trs" id="trStatus" hidden></div></details><input type="file" id="subIn" accept=".srt,.vtt,.txt" hidden>
   <details class="trbox" id="auBox" hidden><summary id="auSum">🎧 Actor's voice</summary><div class="trs" id="auBody"></div></details><input type="file" id="auIn" accept="video/*,audio/*,.mkv,.mp4,.m4v,.mov,.avi,.webm,.m4a,.mp3,.aac" hidden>
   <div id="chapters"></div>
@@ -500,9 +502,10 @@ function addLearned(xp){dayCount();prof.count++;prof.xp+=xp;logAdd('l');
 /* ---------- subtitle parsing ---------- */
 function ts(s){const m=String(s).trim().match(/(?:(\d+):)?(\d+):(\d+)[,.](\d+)/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3])+(+m[4])/1000:null}
 function parseLrc(txt){const out=[];
-  for(const raw of txt.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n')){const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(!tags.length)continue;
+  let lastAt=[];for(const raw of txt.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n')){const tags=[...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
+    if(!tags.length){const x=raw.trim();if(x&&lastAt.length&&!/^\[[a-z]+:/i.test(x))for(const c of lastAt)c.text+='\n'+x;continue}lastAt=[];
     const text=raw.replace(/\[[^\]]*\]/g,'').replace(/<\d+:\d+(?:[.:]\d+)?>/g,'').trim();
-    for(const m of tags)out.push({s:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}
+    for(const m of tags){const c={s:+m[1]*60+parseFloat(m[2].replace(':','.')),text};out.push(c);lastAt.push(c)}}
   out.sort((a,b)=>a.s-b.s);out.forEach((c,i)=>{const nx=out[i+1];c.e=Math.min(nx?nx.s:c.s+5,c.s+10)});return out.filter(c=>c.text)}
 const isLrc=t=>!/-->/.test(t)&&/^\s*\[\d+:\d+(?:[.:]\d+)?\]/m.test(t);
 function parseSubs(txt){if(isLrc(txt))return parseLrc(txt);
@@ -555,7 +558,7 @@ function buildSong(txt,title,lang){let cues,timed=true;
   if(isLrc(txt)||/-->/.test(txt))cues=parseSubs(txt);
   else{timed=false;cues=txt.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^\[[^\]]*\]$/.test(l)).map((text,i)=>({s:i*4,e:i*4+3.5,text}))}
   const seen=new Map(),lines=[];let cn=0;
-  for(const c of cues){const t=clean(c.text.replace(/\n/g,' '));const ws=t.split(/\s+/).filter(Boolean);
+  for(const c of cues){const t=clean(c.text.split('\n').filter(x=>!/^(💡|🔑)/.test(x.trim())).join(' '));const ws=t.split(/\s+/).filter(Boolean);
     if(!ws.length||!/[a-z]/i.test(t)||ws.every(w=>FILLER.test(w.replace(/[^a-z-]/gi,''))))continue;
     const k=norm(t);if(seen.has(k)){seen.get(k).rep++;continue}cn++;
     const pieces=chunkUp(ws.map(w=>({w,s:c.s,e:c.e,c:cn})));
@@ -616,7 +619,7 @@ $('#make').onclick=()=>create(fileText,$('#title').value.trim());
 $('#demo').onclick=()=>create(DEMO,'Sample scene: The Night Bus');
 const KEYS={level:'Keys: Space flips the card, then Space = next. 1 to 3 pick an answer. Enter checks what you wrote.',filter:'Keys: 1 = I don\'t know it, 2 = can\'t write it, 3 = I know it, Z = undo.',exam:'Keys: 1 to 4 pick an answer.',scene:'Tip: write what you remember. Every right word counts.',drill:'Enter checks your spelling.',lyrics:'Enter checks, then Enter again for the next line.',phr:'Enter checks what you wrote.',watch:'Your notes save by themselves.'};
 const TAB={vSongs:'songs',vLib:'movies',vMovies:'movies',vMap:'movies',vPractice:'practice',vBank:'practice',vPhr:'practice',vProg:'progress',vMe:'me'};
-function show(v){for(const s of ['vSongs','vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg','vPractice','vMe'])$('#'+s).hidden=s!==v;
+function show(v){if(tap&&v!=='vMap')tapEnd();for(const s of ['vSongs','vLib','vMovies','vMap','vPlay','vBank','vPhr','vProg','vPractice','vMe'])$('#'+s).hidden=s!==v;
   document.body.classList.toggle('playing',v==='vPlay');document.querySelectorAll('#tabs button').forEach(b=>{const on=b.dataset.tab===(v==='vMap'&&M?.song?'songs':TAB[v]);b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});pracBadge();if(v==='vPlay')setTimeout(()=>{$('#pKeys').textContent=KEYS[mode]||'';$('#tEar').hidden=true;$('#tAuto').hidden=!tts||mode!=='level'});renderBar();window.scrollTo(0,0)}
 document.addEventListener('click',e=>{if(e.target.dataset.go==='lib')M?.song?goSongs():goLib()});
 let movies=[];const gone=new Set();let libMsg='';
@@ -702,7 +705,7 @@ async function openMovie(m){trNote=pendNote;pendNote='';M=m;P={};chapN=null;show
   $('#chapters').innerHTML='<div class="wait"><div class="spin"></div>Loading your map…</div>';
   for(const p of m.parts){try{P[p.n]=(await Store.get(`p-${m.id}-${p.n}`))?.cards||[]}catch(e){P[p.n]=[]}migrate(P[p.n]);for(const c of P[p.n])if(c.learned&&c.kw)harvest(c,m,true)}
   if(bankPassed(m))saveBank();
-  renderAu();renderMap();watchTranslations();
+  renderAu();renderAbout();renderMap();watchTranslations();
 }
 /* ---------- translation inbox: Claude translates whole chapters on request ---------- */
 let unsubs=[];
@@ -788,13 +791,51 @@ ${lang==='darija'?'ما جانيش النعاس، داكشي علاش جيت ن�
 
 Here is the file:
 `}
-function copyPrompt(btn,lang){navigator.clipboard?.writeText(aiPrompt(lang)).then(()=>{btn.textContent='Prompt copied!';setTimeout(()=>btn.textContent='Copy the AI prompt',2500)}).catch(()=>{btn.textContent='Copy failed'})}
+function srtTime(x){x=Math.max(0,x);const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=Math.floor(x%60),ms=Math.round(x%1*1000)%1000;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')},${String(ms).padStart(3,'0')}`}
+function songPrompt(lang){const L=LANGS[lang]?.[0]||lang;
+  const how=lang==='darija'?'Moroccan Darija, written in Arabic letters, the natural way young Moroccans really talk (not Modern Standard Arabic)':lang==='ar'?'simple, clear Arabic':L;
+  const cs=M.parts.flatMap(p=>P[p.n]||[]).slice().sort((a,b)=>a.t-b.t);
+  const srt=cs.map((c,i)=>`${i+1}\n${srtTime(c.t)} --> ${srtTime(Math.max(c.t+.5,lineEnd(c)))}\n${c.en}`).join('\n\n');
+  return `You are an expert song translator and an English teacher who loves music. Translate the lyrics of the song "${M.title}" below into ${how}, and explain what the singer means.
+
+RULES
+1. First line of your answer: 🎵 ABOUT: 2 or 3 sentences in ${L} about what the song is about: the story, the feeling, and the message of the singer.
+2. Then the lyrics in the exact SRT format below: the same numbers, the same timestamps, the same order. Never merge, split, skip or add a line. Never change a timestamp.
+3. Translate the meaning, not word for word. A song is poetry: find the real feeling behind each line in ${L}.
+4. Under the translation of every line that is not obvious, add:
+   💡 what the singer really means here (max 20 words, in ${L}): the hidden meaning, the metaphor, the emotion, the slang, or why a rule of grammar is broken.
+   🔑 up to 3 hard or useful English words or phrases from that line with their meaning, like this: english phrase = meaning | english phrase = meaning
+   Copy each English phrase exactly as it is written in the line.
+5. Answer inside one code block, with no other explanations.
+
+EXAMPLE
+English:
+3
+00:00:16,000 --> 00:00:20,000
+I've been running on empty since you left
+
+Your answer:
+3
+00:00:16,000 --> 00:00:20,000
+${lang==='darija'?'من نهار مشيتي وأنا خدام بلا طاقة':'(the translation in '+L+')'}
+💡 ${lang==='darija'?'كيقصد بلي تعيا بزاف ومبقاتش عندو الرغبة فوالو من بعد الفراق':'(what the singer means, in '+L+')'}
+🔑 running on empty = ${lang==='darija'?'خدام بلا طاقة، عيان':'(meaning)'}
+
+Here are the lyrics:
+\`\`\`
+${srt}
+\`\`\`
+`}
+function copyPrompt(btn,lang){navigator.clipboard?.writeText(M?.song&&btn.id==='aiPrompt'?songPrompt(lang):aiPrompt(lang)).then(()=>{btn.textContent='Prompt copied!';setTimeout(()=>btn.textContent='Copy the AI prompt',2500)}).catch(()=>{btn.textContent='Copy failed'})}
 function pasteBox(){const el=$('#trStatus');el.hidden=false;$('#trBox').open=true;el.classList.remove('ok');
   el.innerHTML=`<span><b>Paste the AI's answer here.</b> If it came in several parts, paste them one by one: each part is added to the others.</span>
   <textarea id="aiPaste" rows="7" dir="auto" placeholder="1&#10;00:00:01,000 --> 00:00:03,000&#10;…"></textarea>
   <div class="row" style="margin:0"><button class="btn" id="aiAdd">Add these translations</button><button class="btn ghost" id="aiCancel">Cancel</button></div>`;
   $('#aiPaste').focus();$('#aiCancel').onclick=renderTr;
-  $('#aiAdd').onclick=()=>{const t=$('#aiPaste').value;if(!t.trim())return;addSubsText(t,'the AI answer')}}
+  $('#aiAdd').onclick=()=>{let t=$('#aiPaste').value;if(!t.trim())return;
+    const ab=t.match(/🎵\s*(?:ABOUT\s*:?)?\s*([^\n]+)/i);if(ab&&M.song){M.about=ab[1].trim().slice(0,1500);Store.set('m-'+M.id,M);renderAbout();t=t.replace(ab[0],'')}
+    addSubsText(t,'the AI answer')}}
+function renderAbout(){const el=$('#mAbout');if(!el)return;el.hidden=!(M.song&&M.about);if(!el.hidden)el.innerHTML=`<b>🎵 What the song is about</b><span dir="auto">${esc(M.about)}</span>`}
 /* Chrome's built-in translator, when this browser has it and the page may use it */
 const chromeOK=()=>typeof self!=='undefined'&&'Translator' in self;
 async function chromeFill(btn){const code=LANGS[M.lang]?.[2]||'ar',todo=M.parts.flatMap(p=>[...toLearn(P[p.n]||[]),...toWrite(P[p.n]||[])]).filter(c=>!c.tr);
@@ -809,10 +850,12 @@ async function chromeFill(btn){const code=LANGS[M.lang]?.[2]||'ar',todo=M.parts.
   }catch(e){trNote=e?.name==='NotAllowedError'||/permission|policy/i.test(e?.message||'')?'Chrome’s translator is blocked inside this page. Use a subtitle file or ask Claude instead.':`Chrome could not translate (${e?.message||e}).`;renderTr()}}
 function renderTr(){const el=$('#trStatus'),k=missingTr(),L=LANGS[M.lang]?.[0]||M.lang;el.hidden=false;el.classList.toggle('ok',!k);
   $('#trSum').innerHTML=k?`🌍 Translations · <b>${k} sentences need a translation</b>`:'🌍 Translations · ✓ All translated';$('#trBox').classList.toggle('need',!!k);if(trNote)$('#trBox').open=true;
-  const note=trNote?`<div class="trn">${esc(trNote)}</div>`:'',sub=`<button class="btn ghost" id="addSub">${M.subFile?'Add more':'Add'} ${esc(L)} subtitles</button><button class="btn ghost" id="aiPrompt">Copy the AI prompt</button><button class="btn ghost" id="pasteAi">Paste the AI's answer</button>`;
+  const note=trNote?`<div class="trn">${esc(trNote)}</div>`:'',sub=M.song?`<button class="btn ghost" id="aiPrompt">Copy the AI prompt</button><button class="btn ghost" id="pasteAi">Paste the AI's answer</button>`:`<button class="btn ghost" id="addSub">${M.subFile?'Add more':'Add'} ${esc(L)} subtitles</button><button class="btn ghost" id="aiPrompt">Copy the AI prompt</button><button class="btn ghost" id="pasteAi">Paste the AI's answer</button>`;
   if(!k){const any=M.parts.some(p=>toLearn(P[p.n]||[]).length||toWrite(P[p.n]||[]).length);
+    if(M.song){el.innerHTML=`<span>${any?'All the lines you are learning are translated.':'Sort the song first, or translate it all now.'} The AI prompt already has the lyrics inside: copy it, paste it into any AI, then paste its answer here. You also get what the singer means behind each line.</span><div class="row" style="margin:0">${sub}</div>${note}`;return}
     el.innerHTML=`<span>${any?'All the sentences you are learning are translated.':'Sort a chapter first. Only the sentences you don\'t know need a translation.'}${M.subFile?'':` Tip: add the ${esc(L)} subtitle file of this film for free, instant translations.`}</span><div class="row" style="margin:0">${sub}</div>${note}`;return}
   const ask=`translate ${M.title}`;
+  if(M.song){el.innerHTML=`<span><b>${k} lines need a translation.</b> Copy the AI prompt (the lyrics are already inside it), paste it into any AI like ChatGPT or Claude, then paste its answer here. It also explains what the singer means behind each line.</span><div class="row" style="margin:0">${sub}</div>${note}`;return}
   el.innerHTML=`<span><b>${k} sentences need a translation.</b> Free ways: add the ${esc(L)} subtitle file of this film, or copy the AI prompt, give it to any AI with your English .srt, and paste its answer here${chromeOK()?'. Chrome can also translate them':''}. ${Store.db?`For translations with key phrases, ask Claude in your project chat: “${esc(ask)}”.`:''}</span>
     <div class="row" style="margin:0">${sub}${chromeOK()?'<button class="btn ghost" id="chromeTr">Translate the rest with Chrome</button>':''}${Store.db?'<button class="btn ghost" id="cpAsk">Copy request</button>':''}</div>${note}`;
   $('#cpAsk')&&($('#cpAsk').onclick=e=>navigator.clipboard?.writeText(ask).then(()=>{e.target.textContent='Copied!'}).catch(()=>{}))}
@@ -992,7 +1035,7 @@ const actorOK=()=>!!(Store.api&&M&&M.audio&&M.audio.size&&M.audio.on!==false&&!(
 let actorEl=null,actorFor='',actorStop=null,startsFor='',starts=[];
 function actorAudio(){const key=M.id+':'+(M.audio.at||0);if(actorFor!==key){actorEl?.pause();actorEl=new Audio(`api/audio/${M.id}?v=${M.audio.at||0}`);actorEl.preload='auto';actorFor=key}return actorEl}
 function findCard(text){if(cur&&cur.en===text)return cur;for(const p of M.parts)for(const c of P[p.n]||[])if(c.en===text)return c;return null}
-function lineEnd(c){if(c.e&&c.e>c.t)return Math.min(c.e,c.t+15);
+function lineEnd(c){if(M?.song&&c.e>c.t)return Math.min(c.e,c.t+1.5+.55*c.en.split(' ').length);if(c.e&&c.e>c.t)return Math.min(c.e,c.t+15);
   const key=M.id+M.parts.map(p=>(P[p.n]||[]).length).join();if(startsFor!==key){starts=[...new Set(M.parts.flatMap(p=>(P[p.n]||[]).map(x=>x.t)))].sort((a,b)=>a-b);startsFor=key}
   const nx=starts.find(t=>t>c.t+.05);return Math.min(nx??c.t+5,c.t+8)}
 function playSeg(a,b,rate){return new Promise(async ok=>{const el=actorAudio();actorStop?.();let done=false,iv,to;
@@ -1083,12 +1126,32 @@ function mapT(t){const y=M.audio?.sync;if(!y)return t;const k=y.k;let off=k[0][1
   return t*y.s+off}
 function subIntervals(){const seen=new Set(),out=[];for(const p of M.parts)for(const c of P[p.n]||[]){const e=lineEnd(c),key=c.t+':'+e;if(seen.has(key))continue;seen.add(key);out.push([c.t,Math.max(c.t+.3,e)])}
   return out.sort((a,b)=>a[0]-b[0])}
-function syncNote(y){if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
+function syncNote(y){if(y?.tap)return `Synced with your taps${y.s!==1?' (speed fixed too)':''}.`;if(!y)return 'I couldn\'t find a clear match between the subtitles and the voices. Is it the same version of the film? You can still fix the timing by hand below.';
   const parts=[`the subtitles were ${Math.abs(y.g).toFixed(1)} s ${y.g>=0?'early':'late'}`];if(y.s!==1)parts.push('the film runs at a different speed');if(y.jumps)parts.push(`${y.jumps} place${y.jumps>1?'s':''} where a scene is cut or added`);
   return 'Synced automatically: '+parts.join(', ')+'. All fixed.'}
 async function autoSync(mv,blob,set){const z=await speechEnvelope(blob,p=>set(`Listening to the film to sync the subtitles… ${Math.round(p*100)}%`,p));
   await wait(0);const ivs=subIntervals(),y=syncSubs(z,ivs);mv.audio.sync=y?{...y,at:Date.now()}:null;mv.audio.syncTried=Date.now();if(y)mv.audio.off=0;return y}
-let auJob=null;
+let auJob=null,tap=null;
+// Tap sync: play a little before where the line should be, the person taps when they hear it start
+function tapStart(){const cs=M.parts.flatMap(p=>P[p.n]||[]).filter(c=>c.en.split(' ').length>=3).sort((a,b)=>a.t-b.t);if(!cs.length)return;
+  const pick=[...new Set([.12,.5,.88].map(q=>cs[Math.min(cs.length-1,Math.floor(q*cs.length))]))];tap={lines:pick,i:0,got:[]};tapPlay(8)}
+function tapEnd(){clearTimeout(tap?.to);clearInterval(tap?.iv);if(actorEl)actorEl.pause();tap=null}
+async function tapPlay(before){const c=tap.lines[tap.i],el=actorAudio();clearTimeout(tap.to);clearInterval(tap.iv);actorStop?.();
+  const box=$('#auTime')||$('#auBody');
+  box.innerHTML=`<b>Sync by tapping · line ${tap.i+1} of ${tap.lines.length}</b><p class="note" style="margin:2px 0 8px">Listen. Tap <b>Now!</b> the moment the ${M.song?'singer starts':'actor starts saying'}:</p>
+    <p class="sen small">“${esc(c.en)}”</p><p class="note" id="tapClock" style="margin:0 0 8px"></p>
+    <div class="row" style="margin:0"><button class="btn mint" id="tapNow" style="min-width:140px">👆 Now!</button><button class="btn ghost" id="tapAgain">Play again</button><button class="btn ghost" id="tapEarly">Start earlier</button><button class="link" id="tapStop">Cancel</button></div>`;
+  const s0=Math.max(0,mapT(c.t)+(M.audio.off||0)-before);
+  try{el.playbackRate=1;el.currentTime=s0;await el.play()}catch(x){return}
+  tap.iv=setInterval(()=>{const k=$('#tapClock');if(k)k.textContent='Playing '+mmss(el.currentTime)},250);
+  tap.to=setTimeout(()=>{el.pause();clearInterval(tap.iv);const k=$('#tapClock');if(k)k.textContent='Didn\'t hear it? Press “Start earlier”, or “Play again”.'},(before+22)*1000);$('#tapNow').focus()}
+function tapNow(){if(!tap||!actorEl||actorEl.paused)return;const c=tap.lines[tap.i];tap.got.push([c.t,actorEl.currentTime-.25]);actorEl.pause();clearTimeout(tap.to);clearInterval(tap.iv);
+  tap.i++;if(tap.i<tap.lines.length)return tapPlay(8);
+  const g=tap.got,n=g.length,mt=g.reduce((a,x)=>a+x[0],0)/n,ma=g.reduce((a,x)=>a+x[1],0)/n;let sc=1;
+  const spread=g[n-1][0]-g[0][0];if(n>=3&&spread>600){const sxy=g.reduce((a,x)=>a+(x[0]-mt)*(x[1]-ma),0),sxx=g.reduce((a,x)=>a+(x[0]-mt)**2,0);sc=sxy/sxx;if(Math.abs(sc-1)<.003||Math.abs(sc-1)>.06)sc=1}
+  const offs=g.map(x=>x[1]-sc*x[0]).sort((a,b)=>a-b),o=offs[Math.floor(n/2)],bad=offs[n-1]-offs[0]>2;
+  M.audio.sync={s:sc,k:[[0,+o.toFixed(2)]],tap:true,at:Date.now()};M.audio.syncTried=Date.now();M.audio.off=0;Store.set('m-'+M.id,M);tap=null;renderAu();$('#auBox').open=true;
+  toast(bad?'Synced, but your taps didn\'t agree':'Synced!',bad);if(bad)showErr('Your 3 taps were far apart. The film may have cut scenes: try “Sync by tapping” again, or use the ±0.5 s buttons.')}
 function testCard(){const cs=M.parts.flatMap(p=>P[p.n]||[]);return cs.find(c=>c.learned&&c.en.split(' ').length>=4)||cs.find(c=>c.en.split(' ').length>=5)||cs[0]}
 function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.timed);if(box.hidden)return;const a=M.audio,b=$('#auBody'),sg=!!M.song;
   $('#auSum').innerHTML=(sg?'🎤 Singer\'s voice · ':'🎧 Actor\'s voice · ')+(auJob?'<b>working…</b>':a?.size?(a.on===false?'Off':'✓ On'):'Not added');
@@ -1102,8 +1165,9 @@ function renderAu(){const box=$('#auBox');box.hidden=!Store.api||(M.song&&!M.tim
     <label class="auon"><input type="checkbox" id="auOn" ${a.on===false?'':'checked'}> Use the ${sg?'singer':'actor'}'s voice</label>
     <div class="aut" ${sg?'hidden':''}><b>Automatic sync</b><p class="note" style="margin:2px 0 8px">${a.syncTried?esc(syncNote(a.sync)):'Not synced yet. The app listens to where people talk and lines the subtitles up with it.'}</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auSync">🔄 ${a.syncTried?'Sync again':'Sync automatically'}</button></div></div>
-    <div class="aut"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice is still too early or too late, move it.</p>
+    <div class="aut" id="auTime"><b>Timing check</b><p class="note" style="margin:2px 0 8px">Play the line and read along. If the voice is still too early or too late, move it.</p>
       <p class="sen small" id="auLine">“${esc(c?.en||'')}”</p>
+      <div class="row" style="margin:0 0 8px"><button class="btn sun" id="tapGo">👆 Sync by tapping</button></div><p class="note" style="margin:0 0 8px">The easiest fix: the ${sg?'song':'film'} plays and you tap when you hear the line start. 3 taps and it's done.</p>
       <div class="row" style="margin:0"><button class="btn ghost" id="auTest">▶ Play</button><button class="btn ghost" id="auMinus">−0.5 s</button><b id="auOff">${off>0?'+':''}${off.toFixed(1)} s</b><button class="btn ghost" id="auPlus">+0.5 s</button><button class="btn ghost" id="auNext">Another line</button></div></div>
     <div class="row" style="margin:0"><button class="link" id="auRe">Replace the audio</button><button class="link" id="auDel">Remove the audio</button></div>`;
   b.dataset.ci=c?c.id:''}
@@ -1117,6 +1181,11 @@ $('#auBox').addEventListener('click',async e=>{const t=e.target.closest('button'
     try{set('Downloading the film\'s sound…',0);const r=await fetch('api/audio/'+mv.id,{credentials:'same-origin'});if(!r.ok)throw new Error('Could not load the audio');const blob=await r.blob();
       const y=await autoSync(mv,blob,set);await Store.set('m-'+mv.id,mv);auJob=null;if(M===mv){renderAu();$('#auBox').open=true}toast(y?'Synced!':'No clear match found',!y)}
     catch(x){auJob=null;if(M===mv){renderAu();showErr('Could not sync: '+(x.message||x))}}return}
+  if(t.id==='tapGo')return tapStart();
+  if(t.id==='tapNow')return tapNow();
+  if(t.id==='tapEarly')return tapPlay(25);
+  if(t.id==='tapAgain')return tapPlay(8);
+  if(t.id==='tapStop'){tapEnd();return renderAu()}
   if(t.id==='auDel'){t.disabled=true;try{await fetch('api/audio/'+M.id,{method:'DELETE',credentials:'same-origin'});delete M.audio;Store.set('m-'+M.id,M);actorFor='';renderAu()}catch(x){t.disabled=false}}});
 $('#auBox').addEventListener('change',e=>{if(e.target.id==='auOn'){M.audio.on=e.target.checked;Store.set('m-'+M.id,M);renderAu()}});
 $('#auIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||auJob)return;const mv=M;
@@ -1666,6 +1735,7 @@ $('#leave').onclick=leave;
 {let lastY=Math.max(0,scrollY),off=0;const bar=document.querySelector('.appbar');
   addEventListener('scroll',()=>{const y=Math.max(0,scrollY),h=bar.offsetHeight;
     off=y<=0?0:Math.min(0,Math.max(-h,off-(y-lastY)));bar.style.top=off+'px';lastY=y},{passive:true})}
+document.addEventListener('keydown',e=>{if(tap&&e.key===' '&&!$('#vMap').hidden){e.preventDefault();tapNow();return}});
 document.addEventListener('keydown',e=>{if($('#vPlay').hidden||editing||!cur||/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName))return;
   if(mode==='scene'||mode==='drill'||mode==='phr'||mode==='watch'||mode==='lyrics')return;
   if(mode==='filter'){if(e.key==='1')sortCard('u');else if(e.key==='2')sortCard('w');else if(e.key==='3')sortCard('k');else if(e.key==='z'||e.key==='Backspace')undoF();return}
